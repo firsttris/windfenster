@@ -241,7 +241,7 @@ pub(crate) async fn open(http: &reqwest::Client, url: String) -> PmtResult<Reade
         url,
         backoff: BACKOFF,
     };
-    AsyncPmTilesReader::try_from_cached_source(backend, Bounded::new()).await
+    AsyncPmTilesReader::try_from_source_and_cache(backend, Bounded::new()).await
 }
 
 fn build_url(base: &str, build: &str) -> String {
