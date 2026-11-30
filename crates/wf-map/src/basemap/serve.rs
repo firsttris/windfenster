@@ -130,7 +130,7 @@ impl Readers {
             return Some(open.reader.clone());
         }
         let reader = Arc::new(
-            AsyncPmTilesReader::try_from_cached_source(
+            AsyncPmTilesReader::try_from_source_and_cache(
                 File(Arc::new(std::fs::File::open(path).ok()?)),
                 super::dircache::Bounded::new(),
             )
