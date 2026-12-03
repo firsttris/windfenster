@@ -27,7 +27,6 @@ Windy: one Docker container, no cloud, no tracking, no API key.
 
 🖼️ **[Tour in pictures](https://firsttris.github.io/windfenster/user-guide.html)**: station page, ten-day forecast, wind map and alarms, without installing
 
-<sub>Deutsch: selbst gehostete Windvorhersage für Kitesurfen, Windsurfen und Wingfoilen, mit gemessenem Wind, zehn Wettermodellen und animierter Windkarte. Die App gibt es auf Deutsch und Englisch, die [Dokumentation](https://firsttris.github.io/windfenster/) auf Englisch.</sub>
 
 </div>
 
