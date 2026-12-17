@@ -2,7 +2,7 @@
 
 ## Documentation
 
-- The documentation is in `docs/` (MkDocs Material, <https://firsttris.github.io/windfenster/>).
+- The documentation is in `docs/` (Zensical, <https://firsttris.github.io/windfenster/>).
   Read the pages that touch the change before starting: `architecture.md` for how the pieces fit,
   `wind-map.md` and `basemap.md` for the map, `forecasts.md` and `measurements.md` for the data.
   Links in the README and the docs point to the GitHub Pages site, not to `docs/*.md`.
@@ -56,7 +56,7 @@ bun run test
 bun run build
 cargo build -p windfenster
 bun run e2e     # browser tests on Bun (bun --bun playwright test): map shaders and the whole app; PW_CHROMIUM=… for another Chromium
-mkdocs build --strict    # when docs/ or mkdocs.yml changed
+zensical build --strict  # when docs/, overrides/ or mkdocs.yml changed
 ```
 
 CI runs on the newest stable Rust, which can bring new clippy lints: run clippy with

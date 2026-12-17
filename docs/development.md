@@ -85,14 +85,18 @@ the server or the stand-in data, in the official Playwright image, and commits t
 changed (`github-actions[bot]`: pull before the next push). By hand: **Actions → Update
 screenshots → Run workflow**.
 
-The documentation is this site, built with [MkDocs Material](https://squidfunk.github.io/mkdocs-material/)
-from `docs/` and published to GitHub Pages on every push to `main` that touches it
-(`.github/workflows/docs.yml`):
+The documentation is this site, built with [Zensical](https://zensical.org/), the successor of MkDocs
+Material, from `docs/` and published to GitHub Pages on every push to `main` that touches it
+(`.github/workflows/docs.yml`; in pull requests it only builds). `index.md` is the home page with
+the pictures, `overview.md` lists every page, `overrides/main.html` adds the link preview (Open
+Graph) to every page. Every picture is taken in both themes (`name.png` and `name-light.png` or
+`name-dark.png`), so the README and the home page show the one that matches the reader's color
+scheme:
 
 ```bash
 pip install -r requirements-docs.txt
-mkdocs serve           # http://127.0.0.1:8000, reloads on change
-mkdocs build --strict  # as CI does
+zensical serve           # http://127.0.0.1:8000, reloads on change
+zensical build --strict  # as CI does
 ```
 
 ## Repository layout
