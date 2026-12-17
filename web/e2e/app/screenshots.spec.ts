@@ -34,6 +34,11 @@ const both = (first: Theme): [Theme, string][] => [
 /** Opens the map at `url` and waits until its wind is drawn: a texture in (the wait starts
  * before the page, so a fast load cannot slip past it) and the particles under way */
 async function openMap(page: Page, url: string) {
+  // The second theme loads the same textures: routed, they come from the server again instead of
+  // the browser's cache, which sends no response to wait for. From another page first, as the same
+  // address again would only change the hash.
+  await page.route('**/api/map/**', (route) => route.continue());
+  await page.goto('/api/health');
   const texture = page.waitForResponse(
     (r) => r.ok() && /^\/api\/map\/icon_d2\/\d{10}\/\d{3}\.png$/.test(new URL(r.url()).pathname),
     { timeout: 45_000 },
