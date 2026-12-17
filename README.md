@@ -2,7 +2,10 @@
 
 <h1>Know when the wind comes.</h1>
 
-<img src="docs/screenshot.png" alt="Windfenster wind map: a low west of Ireland as a colour field with moving wind particles over Europe, the models ICON-D2, ICON global and ECMWF IFS, and a spot card with the coming hours at Karlsruhe Baden-Baden Airport" width="900">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot.png">
+  <img src="docs/screenshot-light.png" alt="Windfenster wind map: a low west of Ireland as a colour field with moving wind particles over Europe, the models ICON-D2, ICON global and ECMWF IFS, and a spot card with the coming hours at Karlsruhe Baden-Baden Airport" width="900">
+</picture>
 
 **Open-source wind forecast and live wind map for kitesurfing, windsurfing and wing foiling, self-hosted.**
 
@@ -13,7 +16,7 @@ Windy: one Docker container, no cloud, no tracking, no API key.
 [![CI](https://github.com/firsttris/windfenster/actions/workflows/ci.yml/badge.svg)](https://github.com/firsttris/windfenster/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/firsttris/windfenster?logo=github&label=release)](https://github.com/firsttris/windfenster/releases/latest)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-[![Docs](https://img.shields.io/badge/docs-firsttris.github.io%2Fwindfenster-4f46e5?logo=materialformkdocs&logoColor=white)](https://firsttris.github.io/windfenster/)
+[![Docs](https://img.shields.io/badge/docs-firsttris.github.io%2Fwindfenster-4f46e5?logo=zensical&logoColor=white)](https://firsttris.github.io/windfenster/)
 [![Docker pulls](https://img.shields.io/docker/pulls/tristanteu/windfenster?logo=docker&logoColor=white)](https://hub.docker.com/r/tristanteu/windfenster)
 [![Image Size](https://img.shields.io/docker/image-size/tristanteu/windfenster/latest?logo=docker&logoColor=white&label=image)](https://hub.docker.com/r/tristanteu/windfenster)
 [![Platforms](https://img.shields.io/badge/platform-amd64%20%7C%20arm64-lightgrey)](https://hub.docker.com/r/tristanteu/windfenster/tags)
@@ -25,8 +28,11 @@ Windy: one Docker container, no cloud, no tracking, no API key.
 [Documentation](https://firsttris.github.io/windfenster/) •
 [Development](#development)
 
-🖼️ **[Tour in pictures](https://firsttris.github.io/windfenster/user-guide.html)**: station page, ten-day forecast, wind map and alarms, without installing
+🖼️ **[Tour in pictures](https://firsttris.github.io/windfenster/)**: station page, ten-day forecast, model ranking and wind map, without installing anything
 
+🤖 **Let an agent set it up**: give Claude Code or another coding agent this repository and SSH access to your server, see [Quick start](#quick-start)
+
+<sub>Deutsch: Windfenster ist eine selbst gehostete Open-Source-Windvorhersage mit Live-Windkarte für Kitesurfen, Windsurfen und Wingfoilen: gemessener Wind, zehn Wettermodelle und für jede Station das Modell, das dort am besten traf. Die App gibt es auf Deutsch und Englisch, die [Dokumentation](https://firsttris.github.io/windfenster/) auf Englisch.</sub>
 
 </div>
 
@@ -91,19 +97,19 @@ models by it ([Verification and ranking](https://firsttris.github.io/windfenster
 
 <table>
   <tr>
-    <td colspan="2"><a href="docs/screenshot-station.png?raw=true"><img src="docs/screenshot-station.png" alt="Station page of Karlsruhe Baden-Baden Airport: model chips, live METAR wind of 16 knots with gusts, the Rhine's water level, model agreement and the airport forecast (TAF) in plain words"></a><br><sub><b>Station page</b>: live wind, water level, model agreement and the TAF in plain words</sub></td>
+    <td colspan="2"><a href="docs/screenshot-station.png?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-station-dark.png"><img src="docs/screenshot-station.png" alt="Station page of Karlsruhe Baden-Baden Airport: model chips, live METAR wind of 16 knots with gusts, the Rhine's water level, model agreement and the airport forecast (TAF) in plain words"></picture></a><br><sub><b>Station page</b>: live wind, water level, model agreement and the TAF in plain words</sub></td>
   </tr>
   <tr>
-    <td width="50%"><a href="docs/screenshot-forecast.png?raw=true"><img src="docs/screenshot-forecast.png" alt="Ten-day wind forecast: quick view with three-hourly wind bars per day and day cards with wind, gusts, direction, measured values, TAF and weather"></a><br><sub><b>Ten days</b>: three-hourly wind bars and day cards with measured values and TAF</sub></td>
-    <td width="50%"><a href="docs/screenshot-models.png?raw=true"><img src="docs/screenshot-models.png" alt="Weather models compared with the measured wind at the station, and the model ranking card"></a><br><sub><b>Models compared</b>: against the measured wind, with the ranking</sub></td>
+    <td width="50%"><a href="docs/screenshot-forecast.png?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-forecast-dark.png"><img src="docs/screenshot-forecast.png" alt="Ten-day wind forecast: quick view with three-hourly wind bars per day and day cards with wind, gusts, direction, measured values, TAF and weather"></picture></a><br><sub><b>Ten days</b>: three-hourly wind bars and day cards with measured values and TAF</sub></td>
+    <td width="50%"><a href="docs/screenshot-models.png?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-models-dark.png"><img src="docs/screenshot-models.png" alt="Weather models compared with the measured wind at the station, and the model ranking card"></picture></a><br><sub><b>Models compared</b>: against the measured wind, with the ranking</sub></td>
   </tr>
   <tr>
-    <td width="50%"><a href="docs/screenshot-map-gusts.png?raw=true"><img src="docs/screenshot-map-gusts.png" alt="Wind map with the gust layer: a storm over the British Isles in yellow, orange and red with moving particles"></a><br><sub><b>Gusts on the map</b>: a storm over the British Isles</sub></td>
-    <td width="50%"><a href="docs/screenshot-day-dark.png?raw=true"><img src="docs/screenshot-day-dark.png" alt="A forecast day card in dark mode, hour by hour with wind bars and gusts"></a><br><sub><b>Day card</b>: hour by hour, here in dark mode</sub></td>
+    <td width="50%"><a href="docs/screenshot-map-gusts.png?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-map-gusts.png"><img src="docs/screenshot-map-gusts-light.png" alt="Wind map with the gust layer: a storm over the British Isles in yellow, orange and red with moving particles"></picture></a><br><sub><b>Gusts on the map</b>: a storm over the British Isles</sub></td>
+    <td width="50%"><a href="docs/screenshot-day-dark.png?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-day-dark.png"><img src="docs/screenshot-day-light.png" alt="A forecast day card, hour by hour with wind bars and gusts"></picture></a><br><sub><b>Day card</b>: hour by hour with wind bars and gusts</sub></td>
   </tr>
   <tr>
-    <td width="50%"><a href="docs/screenshot-phone-map.png?raw=true"><img src="docs/screenshot-phone-map.png" alt="The wind map on a phone with the spot sheet folded to one line and the timeline" width="390"></a><br><sub><b>On the phone</b>: the map with the spot sheet and the timeline</sub></td>
-    <td width="50%"><a href="docs/screenshot-admin.png?raw=true"><img src="docs/screenshot-admin.png" alt="The admin page: the data folder by part, the rows of every table, backup and compacting of the database"></a><br><sub><b>Admin page</b>: storage, database backup and compacting</sub></td>
+    <td width="50%"><a href="docs/screenshot-phone-map.png?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-phone-map.png"><img src="docs/screenshot-phone-map-light.png" alt="The wind map on a phone with the spot sheet folded to one line and the timeline" width="390"></picture></a><br><sub><b>On the phone</b>: the map with the spot sheet and the timeline</sub></td>
+    <td width="50%"><a href="docs/screenshot-admin.png?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-admin.png"><img src="docs/screenshot-admin-light.png" alt="The admin page: the data folder by part, the rows of every table, backup and compacting of the database"></picture></a><br><sub><b>Admin page</b>: storage, database backup and compacting</sub></td>
   </tr>
 </table>
 

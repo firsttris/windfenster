@@ -12,7 +12,8 @@
       "!**/web/src/paraglide",
       "!**/web/src/routeTree.gen.ts",
       "!**/web/src/assets",
-      "!**/target"
+      "!**/target",
+      "!overrides"
     ]
   },
   "formatter": {

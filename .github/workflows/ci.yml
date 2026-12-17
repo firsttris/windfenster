@@ -4,10 +4,10 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "docs/**", "LICENSE"]
+    paths-ignore: ["**.md", "docs/**", "LICENSE", "mkdocs.yml", "overrides/**", "requirements-docs.txt"]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore: ["**.md", "docs/**", "LICENSE"]
+    paths-ignore: ["**.md", "docs/**", "LICENSE", "mkdocs.yml", "overrides/**", "requirements-docs.txt"]
   # release.yml runs the same checks before it publishes anything
   workflow_call:
   workflow_dispatch:
