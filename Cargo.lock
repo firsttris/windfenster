@@ -1658,9 +1658,9 @@ dependencies = [
 
 [[package]]
 name = "grib"
-version = "0.21.0"
+version = "0.21.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c68cbe605613e8342a907f37238b2afa462b6cac34ed55208c440cdb65db26ca"
+checksum = "c2b0486840c610393083c1216b194ac33a38f33c59ede8869c43b2fb645a2808"
 dependencies = [
  "grib-build",
  "grib-template-derive",
@@ -1684,12 +1684,11 @@ dependencies = [
 
 [[package]]
 name = "grib-template-derive"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3e1f95458c26919298b7c77ae19b413d2a12b7a71bc273fd5c98539fad3a84ad"
+checksum = "8869a9c10fa0f8df7f70a6cecfa3d104ff5932362cc0b8188edeed39f33a47f0"
 dependencies = [
  "csv",
- "grib-template-helpers",
  "proc-macro2",
  "quote",
  "syn 3.0.10",
@@ -1697,9 +1696,9 @@ dependencies = [
 
 [[package]]
 name = "grib-template-helpers"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "de618a2278e11c9ea1fa93143f47ca876751803e1d8dcf92b20aad96eaef1dd6"
+checksum = "055d5d563219a62a4e15062289b549e0e67614a6938d82f6d607dbef81510747"
 
 [[package]]
 name = "group"
