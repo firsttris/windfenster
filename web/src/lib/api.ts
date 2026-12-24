@@ -10,6 +10,7 @@ import type { MapIndex } from '@/bindings/MapIndex';
 import type { MapSeries } from '@/bindings/MapSeries';
 import type { Model } from '@/bindings/Model';
 import type { NearGauge } from '@/bindings/NearGauge';
+import type { OutlookHour } from '@/bindings/OutlookHour';
 import type { PasskeySummary } from '@/bindings/PasskeySummary';
 import type { PointForecast } from '@/bindings/PointForecast';
 import type { PushInfo } from '@/bindings/PushInfo';
@@ -194,6 +195,18 @@ export const mapSeriesQuery = (lat: number, lon: number) =>
     queryFn: () => api<MapSeries>(`/map/series?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`),
     staleTime: 5 * 60_000,
   });
+
+/** A spot's hours as its page opens with them, else from the map (no Open-Meteo call) */
+export const outlookQuery = (f: Pick<Favorite, 'slug' | 'lat' | 'lon' | 'model'>) => {
+  const query = new URLSearchParams({ lat: f.lat.toFixed(4), lon: f.lon.toFixed(4) });
+  if (f.slug) query.set('station', f.slug);
+  if (f.model) query.set('model', f.model);
+  return queryOptions({
+    queryKey: ['outlook', query.toString()],
+    queryFn: () => api<OutlookHour[]>(`/outlook?${query}`),
+    staleTime: 5 * 60_000,
+  });
+};
 
 export const mapGaugesQuery = queryOptions({
   queryKey: ['map', 'gauges'],

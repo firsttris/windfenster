@@ -44,7 +44,7 @@ flowchart LR
 | `wf-core` | The domain without input or output of its own: models, units, stations and places on the 0.01° grid, forecast series, measurements, the TAF's hourly series, gauges, verification and the mix, accounts, favourites, gear, alarm rules, the database queries. |
 | `wf-ingest` | Fetching: Open-Meteo forecasts and place search, station lists (OurAirports, aviationweather.gov, DWD), measurements (METAR, DWD 10-minute values), TAFs, PEGELONLINE, the archives for the wind statistics; and the **scheduler** that runs it all. |
 | `wf-map` | The wind map's data: GRIB2 from the DWD (ICON-D2, ICON global) and ECMWF decoded into PNG textures and raw texels, runs kept on disk; cutting the basemap and relief from Protomaps and Mapterhorn. |
-| `wf-alarm` | Alarms: forecast windows from the map's fields, live checks from the measurements, Web Push and e-mail. |
+| `wf-alarm` | Alarms: forecast windows from the spot's stored forecasts (else the map's fields), live checks from the measurements, Web Push and e-mail. |
 | `wf-api` | The HTTP side ([axum](https://github.com/tokio-rs/axum)): JSON API, response caches, the map's files and tiles, station pages with meta tags for search engines, the embedded SPA. |
 | `windfenster` | The binary: `serve`, `migrate`, `import-stations`, `probe`; reads the configuration and starts the loops. |
 

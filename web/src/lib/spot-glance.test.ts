@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { OutlookHour } from '@/bindings/OutlookHour';
 import { windBand } from '@/ui/wind-scale';
 import { fits, glanceBand, peak } from './spot-glance';
-import type { SpotHour } from './spot-series';
 
-const h = (validAt: number, wind: number, dir: number): SpotHour => ({
+const h = (validAt: number, wind: number, dir: number): OutlookHour => ({
   validAt,
-  runAt: 0,
   wind,
   gust: null,
   dir,

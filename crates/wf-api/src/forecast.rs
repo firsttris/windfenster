@@ -14,8 +14,8 @@ use wf_core::station::{self, Station};
 use wf_ingest::forecasts::Forecasts;
 
 use crate::client::ClientIp;
-use crate::ranking::{RANKING_MAX_KM, Ranking, with_mix};
 use crate::{ApiError, AppState};
+use wf_core::ranking::{RANKING_MAX_KM, Ranking, with_mix};
 
 /// Free points take over a station's ranking only this close (Phase 2); farther stations are
 /// still named, up to this distance.

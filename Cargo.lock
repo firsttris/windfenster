@@ -5406,6 +5406,7 @@ dependencies = [
  "ts-rs",
  "web-push",
  "wf-core",
+ "wf-ingest",
  "wf-map",
 ]
 
@@ -5444,6 +5445,8 @@ name = "wf-core"
 version = "0.1.27"
 dependencies = [
  "anyhow",
+ "chrono",
+ "chrono-tz",
  "serde",
  "serde_json",
  "sqlx",

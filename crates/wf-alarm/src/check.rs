@@ -6,8 +6,8 @@ use wf_core::alarm::{self, Hour, Job, Kind, Notice, Rule, Window, window};
 use wf_core::gear::{self, GearItem};
 use wf_core::{observation, station};
 use wf_map::index::MapIndex;
-use wf_map::series::MapSeries;
 
+use crate::outlook::{Place, Sources, outlook};
 use crate::text::{Ctx, Lang};
 use crate::{Alarms, Error};
 
@@ -53,11 +53,31 @@ pub async fn job(a: &Alarms, index: Option<&MapIndex>, job: &Job, now: i64) -> R
         lat: f.lat,
         lon: f.lon,
     };
-    if job.settings.forecast
-        && let (Some(map), Some(index)) = (&a.map, index)
-    {
-        let series = wf_map::series::series(map.root(), index, f.lat, f.lon).await;
-        forecast(a, job, &ctx, &rule, &hours(&series), now).await?;
+    if job.settings.forecast {
+        let place = Place {
+            slug: f.slug.as_deref(),
+            lat: f.lat,
+            lon: f.lon,
+            model: f.model.as_deref(),
+        };
+        let sources = Sources {
+            db: &a.db,
+            forecasts: a.forecasts.as_deref(),
+            map: a.map.as_deref().zip(index),
+        };
+        let hours: Vec<Hour> = outlook(&sources, &place, now)
+            .await?
+            .iter()
+            .map(|h| Hour {
+                at: h.valid_at,
+                wind: f64::from(h.wind),
+                dir: f64::from(h.dir),
+            })
+            .collect();
+        // No hours at all is no forecast, not calm: nothing told is taken back for it
+        if !hours.is_empty() {
+            forecast(a, job, &ctx, &rule, &hours, now).await?;
+        }
     }
     if job.settings.live
         && let Some(slug) = &f.slug
@@ -65,35 +85,6 @@ pub async fn job(a: &Alarms, index: Option<&MapIndex>, job: &Job, now: i64) -> R
         live(a, job, &ctx, &rule, slug, now).await?;
     }
     Ok(())
-}
-
-/// The spot's hours as the app shows them (`web/src/lib/spot-series.ts`): each model while it
-/// has hours there, the finer before the coarser (ICON-D2, ICON global, ECMWF).
-pub fn hours(series: &MapSeries) -> Vec<Hour> {
-    let mut covered: Vec<(i64, i64)> = Vec::new();
-    let mut out: Vec<Hour> = Vec::new();
-    for model in wf_map::MODELS {
-        let Some(layer) = series.layers.iter().find(|l| l.model == *model) else {
-            continue;
-        };
-        let (Some(first), Some(last)) = (layer.points.first(), layer.points.last()) else {
-            continue;
-        };
-        out.extend(
-            layer
-                .points
-                .iter()
-                .filter(|p| !covered.iter().any(|&(a, b)| (a..=b).contains(&p.valid_at)))
-                .map(|p| Hour {
-                    at: p.valid_at,
-                    wind: f64::from(p.wind),
-                    dir: f64::from(p.dir),
-                }),
-        );
-        covered.push((first.valid_at, last.valid_at));
-    }
-    out.sort_by_key(|h| h.at);
-    out
 }
 
 /// The best window of each of today and tomorrow, against what was told about that day. A running

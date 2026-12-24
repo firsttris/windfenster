@@ -1,56 +1,6 @@
 //! The forecast alarm over the rounds of a day, against a database of its own.
 
-use wf_map::series::{SeriesLayer, SeriesPoint};
-
 use super::*;
-
-fn layer(model: &str, hours: impl Iterator<Item = i64>) -> SeriesLayer {
-    SeriesLayer {
-        model: model.into(),
-        points: hours
-            .map(|h| SeriesPoint {
-                valid_at: h * 3_600,
-                run_at: 0,
-                wind: model.len() as f32,
-                gust: None,
-                dir: 0.0,
-            })
-            .collect(),
-    }
-}
-
-#[test]
-fn the_finest_model_while_it_lasts() {
-    let series = MapSeries {
-        layers: vec![
-            layer("icon_d2", 2..=4),
-            layer("icon_global", 0..=8),
-            layer("ecmwf_ifs025", (0..=15).step_by(3)),
-        ],
-    };
-    let got: Vec<(i64, usize)> = hours(&series)
-        .iter()
-        .map(|h| (h.at / 3_600, h.wind as usize))
-        .collect();
-    // icon_d2 (7) at 2–4, icon_global (11) around it to 8, ECMWF (12) after
-    assert_eq!(
-        got,
-        [
-            (0, 11),
-            (1, 11),
-            (2, 7),
-            (3, 7),
-            (4, 7),
-            (5, 11),
-            (6, 11),
-            (7, 11),
-            (8, 11),
-            (9, 12),
-            (12, 12),
-            (15, 12)
-        ]
-    );
-}
 
 const H: i64 = 3_600;
 
@@ -103,6 +53,7 @@ async fn spot(dir: &std::path::Path) -> (Alarms, Job) {
     let alarms = Alarms {
         db,
         map: None,
+        forecasts: None,
         push: Some(push),
         mail: None,
         public_url: None,

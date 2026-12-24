@@ -14,6 +14,7 @@ pub mod live;
 pub mod map;
 mod map_piece;
 mod meta;
+pub mod outlook;
 pub mod ranking;
 pub mod search;
 pub mod site;
@@ -272,6 +273,7 @@ pub fn router(state: AppState) -> Router {
         .route("/map/stations", get(map::stations))
         .route("/map/gauges", get(map::gauges))
         .route("/map/series", get(map::series))
+        .route("/outlook", get(outlook::outlook))
         .route("/map/basemap.pmtiles", get(map::basemap))
         .route("/map/terrain.pmtiles", get(map::terrain))
         .route("/map/basemap/{z}/{x}/{y}", get(map::basemap_tile))

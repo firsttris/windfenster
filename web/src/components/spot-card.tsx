@@ -1,17 +1,16 @@
 /** A spot on the start page at a glance: the wind measured there now (stations), its coming days
  * as one band in the wind scale's colours (hours from directions that do not work at the spot
- * faded), and its strongest hour. From the wind map's data, nothing to set. */
+ * faded), and its strongest hour. With the model its page opens with, nothing to set. */
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Pencil } from 'lucide-react';
 import type { Favorite } from '@/bindings/Favorite';
-import { mapIndexQuery, mapSeriesQuery, mapStationsQuery } from '@/lib/api';
+import { mapStationsQuery, outlookQuery } from '@/lib/api';
 import { ago, compass, coordinates } from '@/lib/format';
 import { gearFor, sizeText } from '@/lib/gear';
 import { intlLocale } from '@/lib/i18n';
 import { useUnit } from '@/lib/prefs';
 import { glanceBand, peak } from '@/lib/spot-glance';
-import { spotHours } from '@/lib/spot-series';
 import { daySegments } from '@/lib/timeline';
 import { formatWind, UNIT_LABEL } from '@/lib/units';
 import { useGear } from '@/lib/use-gear';
@@ -33,13 +32,11 @@ export function SpotCard({ favorite: f, onEdit }: { favorite: Favorite; onEdit: 
   const [unit] = useUnit();
   const now = useNow();
   const { gear } = useGear();
-  const series = useQuery(mapSeriesQuery(f.lat, f.lon));
-  const index = useQuery(mapIndexQuery);
+  const outlook = useQuery(outlookQuery(f));
   const pins = useQuery({ ...mapStationsQuery, enabled: f.slug !== null });
   const live = f.slug ? pins.data?.find((p) => p.slug === f.slug && p.wind !== null) : undefined;
 
-  // Every model on the map, finest first, as the server lists them
-  const hours = series.data ? spotHours(series.data, index.data?.layers.map((l) => l.model) ?? []) : [];
+  const hours = outlook.data ?? [];
   const from = now - (now % 3600);
   const to = Math.min(from + DAYS * 86_400, hours.at(-1)?.validAt ?? from);
   const best = peak(hours, f, now);

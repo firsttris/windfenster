@@ -44,6 +44,7 @@ curl -s 'http://localhost:8080/api/point?lat=48.78&lon=8.08' | jq '.forecast.mod
 | `GET /api/map/{model}/{run}/{step}.png`, `.json` | one hour's texture and its meta |
 | `GET /api/map/{model}/{run}/{step}/{w}_{s}_{e}_{n}.png`, `.json` | a piece of ICON global |
 | `GET /api/map/series?lat=…&lon=…` | wind, gusts and direction at a place over every hour |
+| `GET /api/outlook?lat=…&lon=…&station=…&model=…` | a spot's hours with the model its page opens with, from the stored forecasts, else from the map |
 | `GET /api/map/stations` | station pins with their latest measured wind |
 | `GET /api/map/gauges` | gauge pins with their level and state |
 | `GET /api/map/basemap/{z}/{x}/{y}` | a basemap vector tile (MVT) |

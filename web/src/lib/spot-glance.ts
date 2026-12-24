@@ -4,22 +4,22 @@
  * strongest hour by daylight. Nothing to set: no threshold, no minimum length.
  */
 import type { Favorite } from '@/bindings/Favorite';
+import type { OutlookHour } from '@/bindings/OutlookHour';
 import type { Sector } from '@/bindings/Sector';
 import { windBand } from '@/ui/wind-scale';
 import { inSector } from './favorites';
-import type { SpotHour } from './spot-series';
 import { sunUp } from './sun';
 
 /** How strongly an hour from the wrong direction shows, percent */
 const FADED = 28;
 
 /** Whether the hour's wind works at the spot: always without directions set */
-export function fits(h: SpotHour, sector: Sector | null): boolean {
+export function fits(h: OutlookHour, sector: Sector | null): boolean {
   return sector === null || inSector(sector, h.dir);
 }
 
 /** A CSS gradient over `from`…`to`, each hour reaching halfway to its neighbours. */
-export function glanceBand(hours: readonly SpotHour[], from: number, to: number, sector: Sector | null): string {
+export function glanceBand(hours: readonly OutlookHour[], from: number, to: number, sector: Sector | null): string {
   const span = Math.max(1, to - from);
   const at = (t: number) => `${(Math.min(1, Math.max(0, (t - from) / span)) * 100).toFixed(2)}%`;
   const inRange = hours.filter((h) => h.validAt >= from && h.validAt <= to);
@@ -36,11 +36,11 @@ export function glanceBand(hours: readonly SpotHour[], from: number, to: number,
 
 /** The hour with the strongest wind from the spot's directions, by daylight, after `now`; null when none. */
 export function peak(
-  hours: readonly SpotHour[],
+  hours: readonly OutlookHour[],
   { sector, lat, lon }: Pick<Favorite, 'sector' | 'lat' | 'lon'>,
   now: number,
-): SpotHour | null {
+): OutlookHour | null {
   return hours
     .filter((h) => h.validAt >= now - 1_800 && fits(h, sector) && sunUp(lat, lon, h.validAt))
-    .reduce<SpotHour | null>((best, h) => (best === null || h.wind > best.wind ? h : best), null);
+    .reduce<OutlookHour | null>((best, h) => (best === null || h.wind > best.wind ? h : best), null);
 }

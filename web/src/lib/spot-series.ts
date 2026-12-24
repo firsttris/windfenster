@@ -9,7 +9,7 @@ export interface SpotHour extends SeriesPoint {
 }
 
 /** The place's hours from the models in `finestFirst`: each while it has hours there, a finer
- * one before a coarser (as `crates/wf-alarm/src/check.rs` reads them for alarms). */
+ * one before a coarser (as `crates/wf-alarm/src/outlook.rs` reads them for alarms). */
 export function spotHours(series: MapSeries, finestFirst: readonly (string | null | undefined)[]): SpotHour[] {
   const covered: [number, number][] = [];
   const out: SpotHour[] = [];

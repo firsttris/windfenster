@@ -33,7 +33,7 @@ out are deleted every hour.
 A spot is a saved station or point with your own name and, optionally, the **wind directions
 that work there** (a sector, clockwise from one compass point to another). Up to 100 per account.
 The start page shows each spot at a glance, with nothing to set: the wind measured there now
-(stations), the coming days as one band in the wind scale's colours from the map's data (hours
+(stations), the coming days as one band in the wind scale's colours (hours
 from directions that do not work there faded) and the strongest hour by daylight. The forecast's
 quick view marks the hours that work at the spot.
 
@@ -54,7 +54,7 @@ tomorrow, at least two hours in a row, from the spot's directions, in daylight; 
 moves by two hours or 4 kn, and when it falls through; one that began before 7 is told at 7 if two
 hours of it are left) and/or live when the station measures it
 twice in a row (once a day); nothing goes out between 21 and 7 local time. The server checks
-every alarm every ten minutes against the wind map's fields and the latest measurements, and
+every alarm every ten minutes against the spot's forecast and the latest measurements, and
 sends push messages (Web Push with its own VAPID key, `vapid.pem` in the data directory, made on
 first start; keep it with the database, a new key makes every browser subscribe again) and
 e-mails when `WF_SMTP_URL` and `WF_MAIL_FROM` are set. Messages are written in the user's
@@ -67,10 +67,16 @@ Opera, Samsung Internet and Brave, Mozilla's for Firefox, Apple's for Safari, Mi
 Edge), follows no redirect and keeps at most ten browsers per account. Any other address is
 refused: otherwise a signed-in user could make the server post into the network it runs in.
 
+The start page and the alarms speak with the model the spot's page opens with: the spot's own
+starting model, else the mix or the station's best model, else the default order
+([Verification and ranking](forecasts.md#verification-and-ranking)). They read the forecasts
+already stored and never ask Open-Meteo: a spot nobody opened for a week gets no new runs, and its
+hours then come from the wind map's fields (ICON-D2, ICON global, ECMWF).
+
 ```mermaid
 flowchart LR
   T[every 10 minutes] --> C{each alarm}
-  C -->|ahead| F[forecast windows<br>from the map's fields:<br>today and tomorrow,<br>2+ hours, the spot's<br>directions, daylight]
+  C -->|ahead| F[forecast windows<br>from the spot's model:<br>today and tomorrow,<br>2+ hours, the spot's<br>directions, daylight]
   C -->|live| M[the station measured it<br>twice in a row]
   F & M --> Q{new, or moved by<br>2 h / 4 kn, or gone?<br>not 21–7 local}
   Q -->|yes| S[Web Push<br>and e-mail]

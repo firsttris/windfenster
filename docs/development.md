@@ -125,7 +125,7 @@ crates/
   wf-ingest/     Open-Meteo, station lists, measurements (METAR, TAF, DWD, PEGELONLINE),
                  geocoding, scheduler
   wf-map/        wind map: GRIB2 (ICON-D2, ICON global, ECMWF) to PNG textures, runs on disk
-  wf-alarm/      alarms: windows from the map's fields, live from measurements, push and e-mail
+  wf-alarm/      alarms: windows from the spot's forecast, live from measurements, push and e-mail
   wf-api/        axum routes, response cache, station pages with meta tags, embedded web app
   windfenster/   the binary: serve | migrate | import-stations | probe | admin
 migrations/      sqlx migrations (SQLite)

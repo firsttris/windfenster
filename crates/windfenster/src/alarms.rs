@@ -8,6 +8,7 @@ use anyhow::{Context, Result};
 use clap::Args;
 use sqlx::SqlitePool;
 use wf_alarm::{Alarms, Mail, Push};
+use wf_ingest::forecasts::Forecasts;
 use wf_map::MapData;
 
 #[derive(Args)]
@@ -26,6 +27,7 @@ pub fn build(
     db: SqlitePool,
     data_dir: &Path,
     map: Option<Arc<MapData>>,
+    forecasts: Arc<Forecasts>,
     mail: &MailArgs,
     public_url: Option<String>,
 ) -> Result<Alarms> {
@@ -58,6 +60,7 @@ pub fn build(
     Ok(Alarms {
         db,
         map,
+        forecasts: Some(forecasts),
         push: Some(push),
         mail,
         public_url,

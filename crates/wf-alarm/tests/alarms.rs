@@ -130,6 +130,7 @@ async fn tells_once_when_the_station_measures_it() -> Result<(), Box<dyn std::er
     let alarms = Alarms {
         db: db.clone(),
         map: None,
+        forecasts: None,
         push: Some(push),
         mail: None,
         public_url: None,
@@ -227,6 +228,7 @@ async fn sleeps_at_night_and_needs_the_direction() -> Result<(), Box<dyn std::er
     let alarms = Alarms {
         db: db.clone(),
         map: None,
+        forecasts: None,
         push: Some(push),
         mail: None,
         public_url: None,
@@ -273,6 +275,7 @@ async fn posts_nothing_to_an_address_outside_the_push_services()
     let alarms = Alarms {
         db: db.clone(),
         map: None,
+        forecasts: None,
         push: Some(push),
         mail: None,
         public_url: None,
