@@ -122,7 +122,9 @@ each time new runs came in. It opens the page only where it beat the best single
 
 ## Do the models agree?
 
-The **spread** (highest minus lowest mean wind) of the models at the windiest daytime hour:
+The **spread** (highest minus lowest mean wind) of the models at the windiest daytime hour.
+With five models or more the one farthest from the middle is left out, so that a single model that
+stands alone does not make the others "disagree"; the strip still shows it.
 
 | Spread | Agreement |
 |---|---|

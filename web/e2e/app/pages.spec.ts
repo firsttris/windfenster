@@ -135,8 +135,9 @@ test('the quick view shows all ten days and leads to each one', async ({ page })
   const glance = page.getByRole('region', { name: 'Auf einen Blick' });
   const days = glance.getByRole('listitem');
   await expect(days).toHaveCount(10);
-  // Each day its strongest wind; without a saved spot no hours are marked
-  await expect(days.first()).toContainText(/max \d+ kn/);
+  // Each day its strongest wind by daylight (after sunset today has none left); without a saved
+  // spot no hours are marked
+  await expect(days.nth(1)).toContainText(/max \d+ kn/);
   await expect(glance).toContainText('Strich = Böe');
   // How far the models agree, in a word
   await expect(days.first()).toContainText(/Hoch|Mittel|Gering/);
@@ -202,9 +203,17 @@ test('on a phone each day lists its hours under one another, the strip jumps', a
   // Today's hours that are over stay, shaded, nothing folds them away
   const today = page.locator('section[id^="day-"]').first();
   await expect(today.getByRole('button', { name: /vergangene Stunden/ })).toHaveCount(0);
-  // A day in the strip leads to its card
+  // The answer first; only today and tomorrow stand open
+  await expect(page.getByRole('region', { name: 'Wann weht es hier?' })).toBeVisible();
+  const fifth = page.locator('section[id^="day-"]').nth(4);
+  await expect(tomorrow.getByRole('button', { name: /Stunden ausblenden/ })).toBeVisible();
+  await expect(fifth.getByText(/^Böen \d+$/)).toHaveCount(0);
+  // A day in the strip opens and leads to its card
   await strip.getByRole('button').nth(4).click();
-  await expect(page.locator('section[id^="day-"]').nth(4)).toBeInViewport();
+  await expect(fifth).toBeInViewport();
+  await expect(fifth.getByText(/^Böen \d+$/).first()).toBeVisible();
+  await fifth.getByRole('button', { name: /Stunden ausblenden/ }).click();
+  await expect(fifth.getByText(/^Böen \d+$/)).toHaveCount(0);
 });
 
 test('the models explained: from the chosen model to its card, and from an area to its models', async ({ page }) => {

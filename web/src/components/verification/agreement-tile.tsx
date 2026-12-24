@@ -57,8 +57,8 @@ export function AgreementTile({ fc }: { fc: Forecast }) {
             <div
               className="absolute top-3 h-2.5 rounded-full bg-border-strong"
               style={{
-                left: pct(Math.min(...s.values.map((v) => v.wind))),
-                width: pct(s.spread),
+                left: pct(s.low),
+                width: pct(s.high - s.low),
               }}
             />
             {s.values.map((v) => (

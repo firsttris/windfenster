@@ -4,6 +4,7 @@ import type { GearItem } from '@/bindings/GearItem';
 import type { Taf } from '@/bindings/Taf';
 import type { WindUnit } from '@/bindings/WindUnit';
 import { dayAgreement } from '@/lib/agreement';
+import type { DayGlance } from '@/lib/day-glance';
 import { nowIndex, overHours } from '@/lib/day-now';
 import { barShare, type Cell, type Day } from '@/lib/forecast';
 import { compass, dayMonth, formatNumber, hour, weekday } from '@/lib/format';
@@ -18,6 +19,7 @@ import { windBand } from '@/ui/wind-scale';
 import { GearFitCell } from '../gear-fit';
 import { Dash } from './compare-cells';
 import { DayRows } from './day-rows';
+import { DayToggle } from './day-toggle';
 import { AGREE_DOT, AGREE_LABEL, modelName, StageChip, Weather } from './shared';
 
 interface Props {
@@ -28,6 +30,10 @@ interface Props {
   now: number;
   taf?: Taf | null;
   gear?: readonly GearItem[];
+  glance?: DayGlance;
+  /** On a phone: the hours show */
+  open: boolean;
+  onToggle: () => void;
 }
 
 /** The wind bar's full height in pixels */
@@ -37,7 +43,7 @@ const BAR = 40;
  * gust set right under it), the TAF under it in sections, the direction, then the weather. What
  * was measured is in the measurements further down, not here. Hours that are over stay readable,
  * only slightly shaded, and a line marks now. */
-export function DayCard({ fc, day, unit, now, taf, gear = [] }: Props) {
+export function DayCard({ fc, day, unit, now, taf, gear = [], glance, open, onToggle }: Props) {
   const title = `${weekday(day.date, 'long')}, ${dayMonth(day.date)}`;
   // The TAF for the hours to come, a value written once per section (lib/taf-segments.ts)
   const segments = tafSegments(day.cells, taf, unit);
@@ -85,7 +91,10 @@ export function DayCard({ fc, day, unit, now, taf, gear = [] }: Props) {
         </span>
       </header>
       {/* Phones: the hours as rows under one another (day-rows.tsx); wider screens: the table */}
-      <DayRows day={day} unit={unit} taf={taf} gear={gear} className="sm:hidden" />
+      <DayToggle glance={glance} unit={unit} open={open} controls={`day-${day.date}-hours`} onToggle={onToggle} />
+      <div id={`day-${day.date}-hours`} className={cn('sm:hidden', !open && 'hidden')}>
+        {open && <DayRows day={day} unit={unit} taf={taf} gear={gear} />}
+      </div>
       <div className="relative hidden overflow-x-auto px-2 sm:block">
         <table className="w-full border-separate border-spacing-0 text-sm">
           <caption className="sr-only">{m.table_dayCaption({ day: title })}</caption>

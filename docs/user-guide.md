@@ -22,7 +22,12 @@ its point page. On the map, a result flies there and opens the spot instead.
 
 ![A station page in Windfenster: Karlsruhe Baden-Baden Airport with the model chips, the live METAR (16 kn from SW, gusts 25), the water level of the Rhine at Iffezheim, the models' agreement and the TAF in plain words](screenshot-station.png)
 
-From the top:
+First, in one sentence, **when it blows here**: the best window of the next three days in the model
+the page opens with, with its strongest wind, the gusts and whether the models agree on it. For a
+saved spot the hours count that work there (its directions, your gear); else daylight hours from
+12 kn. When none does, it names the most wind there is.
+
+Then, from the top:
 
 1. **Measured now**: the newest METAR or DWD value with a compass (an arrow from where
    the wind comes to where it blows, the range a METAR says it varied in, and for a saved spot its
@@ -46,13 +51,14 @@ From the top:
    the count. *Models explained* under it opens a page on what each model is good for, at the
    chosen model, with the models to look at first per area (North Sea, the Alps, Lake Garda, …).
 3. **The ten-day forecast.**
-4. **Measurements over the day** (stations): the last 24 hours and the ten days before, mean
+4. **Who hits here?** (stations): the ranking of the models from the last 30 days, right under the
+   days, so that it is clear whom to believe.
+5. **Measurements over the day** (stations): the last 24 hours and the ten days before, mean
    wind, gusts and direction, as a chart with the value under the pointer.
-5. **Wind statistics** (stations): ten years of wind per month as a rose and the share of windy
+6. **Wind statistics** (stations): ten years of wind per month as a rose and the share of windy
    days; then *Water* (within 15 km of a gauge): level, flood state and, on the Rhine, the
    estimated current.
-6. **Models compared · today** and **Who hits here?**: the models' wind for today against what
-   was measured so far, and the ranking from the last 30 days.
+7. **Models compared · today**: the models' wind for today against what was measured so far.
 
 ### The ten days at a glance
 
@@ -78,7 +84,8 @@ the clock; with a fine regional model selected, today and tomorrow are **hourly 
 instead. From day 8 the card says *Trend*: the models compute coarser there.
 
 **On a phone** the days do not scroll sideways. Above them a strip shows all ten days with their
-wind every 3 hours; a tap jumps to the day. Each day lists its hours under one another, as
+wind every 3 hours; a tap opens the day and jumps to it. Today and tomorrow stand open, the later
+days show their strongest wind and main direction until opened. An open day lists its hours under one another, as
 Windfinder does: a bar behind the row as long as the wind, in the scale's colour, and a line along
 its foot that runs on to the gust. On the row: time, direction, wind and gust, the TAF where it
 starts (dashed, a dashed line below while it holds), the gear that fits, the weather.
