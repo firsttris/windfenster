@@ -57,10 +57,10 @@ on desktop and phone, installable as an app.
 
 - **Know which model to trust**: every model is checked against the station's measurements every
   hour; the page opens with the one that was closest there in the last 30 days
-- **Forecast, measured and TAF in one table**: see at a glance whether today's forecast is holding,
-  hour by hour
+- **Forecast and TAF hour by hour, what was measured right with them**: see at a glance whether
+  today's forecast is holding
 - **A wind map that is fine where it matters**: ICON-D2 at 2.2 km blended into ICON global and ECMWF
-  without an edge, worldwide, ten days ahead
+  without an edge, worldwide, five days ahead
 - **"It works from 2 to 5 pm"**: your spot's wind directions and your kites and wings turn the
   forecast into a window, with a push or e-mail when it comes
 

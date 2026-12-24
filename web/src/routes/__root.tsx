@@ -62,7 +62,7 @@ function Footer() {
   const site = useQuery(siteQuery);
   return (
     <footer className="mx-auto mt-auto w-full max-w-[1360px] px-4 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-line border-t pt-5 pb-6 text-muted-foreground text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-line border-t pt-5 pb-6 text-muted-foreground text-xs [&_a]:underline-offset-2 [&_a]:underline [&_a]:decoration-border-strong">
         <span>
           <a href="https://open-meteo.com/" className="text-subtle hover:text-foreground">
             {m.footer_weatherData()}
@@ -175,11 +175,14 @@ function Header({ over, slot }: { over: boolean; slot: (el: HTMLElement | null) 
           >
             <Search aria-hidden="true" />
           </Button>
-          <Button variant="outline" size="icon" className="sm:hidden" aria-label={m.nav_map()} asChild>
-            <Link to="/map">
-              <MapIcon aria-hidden="true" />
-            </Link>
-          </Button>
+          {/* Not on the map itself: there it leads nowhere, and with it the row does not fit a phone */}
+          {!over && (
+            <Button variant="outline" size="icon" className="sm:hidden" aria-label={m.nav_map()} asChild>
+              <Link to="/map">
+                <MapIcon aria-hidden="true" />
+              </Link>
+            </Button>
+          )}
           <ThemeToggle />
           <AccountButton />
         </div>

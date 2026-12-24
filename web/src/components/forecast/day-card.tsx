@@ -49,12 +49,15 @@ export function DayCard({ fc, day, unit, now, taf, gear = [] }: Props) {
   // The "?" of the TAF row opens its sentence under the table: touch screens have no hover
   const [help, setHelp] = useState(false);
 
+  // The night paler: its colours, not its text, which has to stay readable
+  const isPale = (c: Cell) => !c.past && !hourly && c.night;
+
   const td = (c: Cell, opts: { className?: string } = {}) =>
     cn(
       'p-0 text-center align-middle',
       hourly ? 'min-w-[34px]' : 'min-w-[40px]',
       over[day.cells.indexOf(c)] && 'bg-foreground/[0.04]',
-      !c.past && !hourly && c.night && 'opacity-55',
+      isPale(c) && 'text-muted-foreground [&_svg]:opacity-60',
       day.cells.indexOf(c) === nowAt && 'border-l-2 border-l-foreground/60',
       opts.className,
     );
@@ -112,7 +115,7 @@ export function DayCard({ fc, day, unit, now, taf, gear = [] }: Props) {
               </th>
               {day.cells.map((c) => (
                 <td key={c.hour} className={td(c, { className: 'align-bottom' })}>
-                  {c.wind === null ? <Dash /> : <WindBar kn={c.wind} unit={unit} />}
+                  {c.wind === null ? <Dash /> : <WindBar kn={c.wind} unit={unit} pale={isPale(c)} />}
                 </td>
               ))}
             </tr>
@@ -122,7 +125,11 @@ export function DayCard({ fc, day, unit, now, taf, gear = [] }: Props) {
               </th>
               {day.cells.map((c) => (
                 <td key={c.hour} className={td(c, { className: 'align-top' })}>
-                  {c.gust === null ? <Dash /> : <GustCap kn={Math.max(c.gust, c.wind ?? 0)} unit={unit} />}
+                  {c.gust === null ? (
+                    <Dash />
+                  ) : (
+                    <GustCap kn={Math.max(c.gust, c.wind ?? 0)} unit={unit} pale={isPale(c)} />
+                  )}
                 </td>
               ))}
             </tr>
@@ -241,14 +248,17 @@ const label = (extra: string) =>
     extra,
   );
 
+/** The scale's colour for a night hour, mixed into the card */
+const faded = (kn: number) => `color-mix(in srgb, ${windBand(kn).bg} 35%, var(--card))`;
+
 /** The wind as a bar that grows with it, in the scale's colour, the value above it */
-function WindBar({ kn, unit }: { kn: number; unit: WindUnit }) {
+function WindBar({ kn, unit, pale }: { kn: number; unit: WindUnit; pale: boolean }) {
   return (
     <span className="flex flex-col items-center justify-end">
       <span className="mb-0.5 font-bold font-mono text-[13px]">{formatWind(kn, unit)}</span>
       <span
         className="block w-[80%] rounded-t-[4px]"
-        style={{ height: Math.max(3, barShare(kn) * BAR), background: windBand(kn).bg }}
+        style={{ height: Math.max(3, barShare(kn) * BAR), background: pale ? faded(kn) : windBand(kn).bg }}
       />
     </span>
   );
@@ -271,12 +281,12 @@ function TafSection({ text, high, unit }: { text: string; high: number; unit: Wi
 }
 
 /** The gust, set right under its wind's bar like a base */
-function GustCap({ kn, unit }: { kn: number; unit: WindUnit }) {
+function GustCap({ kn, unit, pale }: { kn: number; unit: WindUnit; pale: boolean }) {
   const band = windBand(kn);
   return (
     <span
       className="mx-auto block w-[80%] rounded-b-[4px] py-0.5 font-mono font-semibold text-[11px]"
-      style={{ background: band.bg, color: band.fg }}
+      style={pale ? { background: faded(kn), color: 'var(--foreground)' } : { background: band.bg, color: band.fg }}
     >
       {formatWind(kn, unit)}
     </span>
