@@ -67,7 +67,9 @@ one.
 
 The **quick view** takes the same days every 3 hours: the bars, the main direction over the
 daytime (the mean of the wind vectors, so a strong hour counts more than a calm one and north
-stays north across 360°), and the strongest daytime wind.
+stays north across 360°), and the strongest daytime wind. Daytime is
+while the sun is up at the place (`web/src/lib/sun.ts`, the formula the alarms use); where it does
+not rise, the whole day counts.
 
 ## Verification and ranking
 

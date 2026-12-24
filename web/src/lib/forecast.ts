@@ -9,6 +9,7 @@ import type { Forecast } from '@/bindings/Forecast';
 import type { Model } from '@/bindings/Model';
 import type { ModelSeries } from '@/bindings/ModelSeries';
 import type { Ranking } from '@/bindings/Ranking';
+import { sunUp } from './sun';
 
 export type Mode = 'super' | 'global';
 export type Stage = 'hourly' | 'threeHourly' | 'trend';
@@ -31,11 +32,6 @@ export function stageOf(dayIndex: number, hourly = true): Stage {
   return dayIndex <= 1 && hourly ? 'hourly' : dayIndex <= 6 ? 'threeHourly' : 'trend';
 }
 
-/** Hours before the day's first light and after its end, shown paler */
-export function isNight(hour: number): boolean {
-  return hour < 7 || hour > 20;
-}
-
 /** How tall a wind's bar stands, 0…1 of the full height: more room between 5 and 20 kn, where
  * the decisions are, than a straight line would give; full from 28 kn. */
 export function barShare(kn: number): number {
@@ -54,6 +50,8 @@ export interface Cell {
   rain: number | null;
   cloud: number | null;
   past: boolean;
+  /** The sun is down at the place */
+  night: boolean;
 }
 
 export interface Day {
@@ -224,6 +222,7 @@ export function buildDays(
         rain: rainOver(s, i, STAGE_STEP[stage]),
         cloud: value(s.cloud, i),
         past: i !== undefined && time + STAGE_STEP[stage] * 3600 <= now,
+        night: i !== undefined && !sunUp(fc.lat, fc.lon, time),
       };
     });
     return { date, stage, source: src.series.model, cells };

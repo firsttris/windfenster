@@ -31,8 +31,15 @@ describe('a spot at a glance', () => {
   });
 
   it('finds the strongest hour that works, from now on', () => {
-    expect(peak(hours, west, 0)?.wind).toBe(16);
-    expect(peak(hours, null, 0)?.wind).toBe(22);
-    expect(peak(hours, west, 10_000)).toBeNull();
+    // On the equator at 0° east on 21 June 2026 the sun rises about 6 UTC
+    const place = { lat: 0, lon: 0 };
+    const noon = 1_782_000_000 + 12 * 3600;
+    const day = hours.map((x) => ({ ...x, validAt: x.validAt + noon }));
+    expect(peak(day, { ...place, sector: west }, noon)?.wind).toBe(16);
+    expect(peak(day, { ...place, sector: null }, noon)?.wind).toBe(22);
+    expect(peak(day, { ...place, sector: west }, noon + 10_000)).toBeNull();
+    // A stronger hour in the dark is none to go for
+    const night = { ...h(noon + 10 * 3600, 30, 250) };
+    expect(peak([...day, night], { ...place, sector: west }, noon)?.wind).toBe(16);
   });
 });

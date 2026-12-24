@@ -59,12 +59,12 @@ From the top:
 
 The quick view shows all ten days in one row. Each tile has
 
-- **eight bars**, one every three hours, as high as the wind and in its colour; the night hours
-  paler; the **gust** as a tick above the bar;
+- **eight bars**, one every three hours, as high as the wind and in its colour; the hours
+  after sunset and before sunrise paler; the **gust** as a tick above the bar;
 - the **main direction** over the day (the mean of the wind vectors, so strong hours count more)
   as an arrow with its compass point;
 - the **models' agreement** as a dot and a word (high, medium, low);
-- the **strongest wind** of the daytime.
+- the **strongest wind** while the sun is up.
 
 On a [saved spot](accounts.md#spots) the hours that work there are marked green under the bars,
 and the whole tile turns green: daylight, from the spot's wind directions, and enough wind for

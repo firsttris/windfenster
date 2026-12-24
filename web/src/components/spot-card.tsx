@@ -42,7 +42,7 @@ export function SpotCard({ favorite: f, onEdit }: { favorite: Favorite; onEdit: 
   const hours = series.data ? spotHours(series.data, index.data?.layers.map((l) => l.model) ?? []) : [];
   const from = now - (now % 3600);
   const to = Math.min(from + DAYS * 86_400, hours.at(-1)?.validAt ?? from);
-  const best = peak(hours, f.sector, now);
+  const best = peak(hours, f, now);
   const take = best ? gearFor(gear, best.wind, best.gust) : null;
   const pct = (t: number) => `${((t - from) / Math.max(1, to - from)) * 100}%`;
   const day = dayFmt();

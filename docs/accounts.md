@@ -34,8 +34,8 @@ A spot is a saved station or point with your own name and, optionally, the **win
 that work there** (a sector, clockwise from one compass point to another). Up to 100 per account.
 The start page shows each spot at a glance, with nothing to set: the wind measured there now
 (stations), the coming days as one band in the wind scale's colours from the map's data (hours
-from directions that do not work there faded) and the strongest hour. The forecast's quick view
-marks the hours that work at the spot.
+from directions that do not work there faded) and the strongest hour by daylight. The forecast's
+quick view marks the hours that work at the spot.
 
 ## My gear
 

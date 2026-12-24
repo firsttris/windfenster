@@ -1,9 +1,9 @@
 /** The ten days at a glance, above the forecast: per day its 3-hour bars, the main direction and
- * strongest wind over the day, and for a saved spot the hours that work there. */
+ * strongest wind while the sun is up, and for a saved spot the hours that work there. */
 import type { GearItem } from '@/bindings/GearItem';
 import type { Sector } from '@/bindings/Sector';
 import { inSector } from './favorites';
-import { type Cell, type Day, isNight } from './forecast';
+import type { Cell, Day } from './forecast';
 import { gearFor } from './gear';
 
 /** Without gear a working hour has this much wind, as a windy day counts in the statistics */
@@ -35,7 +35,7 @@ export interface DayGlance {
  * strong enough: for the user's gear when there is some, else from 12 kn. */
 export function spotWorks(sector: Sector | null, gear: readonly GearItem[]): (c: Cell) => boolean {
   return (c) => {
-    if (c.wind === null || isNight(c.hour)) return false;
+    if (c.wind === null || c.night) return false;
     if (sector && (c.dir === null || !inSector(sector, c.dir))) return false;
     if (gear.length > 0) return typeof gearFor(gear, c.wind, c.gust) === 'object';
     return c.wind >= WORKS_FROM_KN;
@@ -58,7 +58,11 @@ export function mainDirection(cells: readonly Cell[]): number | null {
 
 /** A day at a glance; `works` marks the hours that work at a saved spot (none without one). */
 export function dayGlance(day: Day, works: ((c: Cell) => boolean) | null = null): DayGlance {
-  const daytime = day.cells.filter((c) => !isNight(c.hour) && c.wind !== null);
+  const known = day.cells.filter((c) => c.wind !== null);
+  const light = known.filter((c) => !c.night);
+  // In the polar night the whole day stands for itself; not where the values end before
+  // sunrise (columns without any are no night hours)
+  const daytime = day.cells.some((c) => !c.night) ? light : known;
   const bars = day.cells.flatMap((c) =>
     c.wind === null
       ? []
@@ -67,7 +71,7 @@ export function dayGlance(day: Day, works: ((c: Cell) => boolean) | null = null)
             hour: c.hour,
             wind: c.wind,
             gust: Math.max(c.gust ?? 0, c.wind),
-            night: isNight(c.hour),
+            night: c.night,
             past: c.past,
             works: !!works?.(c),
           },

@@ -5,7 +5,7 @@ import type { Taf } from '@/bindings/Taf';
 import type { WindUnit } from '@/bindings/WindUnit';
 import { dayAgreement } from '@/lib/agreement';
 import { nowIndex, overHours } from '@/lib/day-now';
-import { barShare, type Cell, type Day, isNight } from '@/lib/forecast';
+import { barShare, type Cell, type Day } from '@/lib/forecast';
 import { compass, dayMonth, formatNumber, hour, weekday } from '@/lib/format';
 import { gearFor } from '@/lib/gear';
 import { tafSegments } from '@/lib/taf-segments';
@@ -54,7 +54,7 @@ export function DayCard({ fc, day, unit, now, taf, gear = [] }: Props) {
       'p-0 text-center align-middle',
       hourly ? 'min-w-[34px]' : 'min-w-[40px]',
       over[day.cells.indexOf(c)] && 'bg-foreground/[0.04]',
-      !c.past && !hourly && isNight(c.hour) && 'opacity-55',
+      !c.past && !hourly && c.night && 'opacity-55',
       day.cells.indexOf(c) === nowAt && 'border-l-2 border-l-foreground/60',
       opts.className,
     );

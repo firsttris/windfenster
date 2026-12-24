@@ -11,7 +11,6 @@ import {
   defaultModel,
   hoursOn,
   initialModel,
-  isNight,
   localClock,
   modeOf,
   weatherOf,
@@ -84,6 +83,17 @@ describe('buildDays', () => {
     expect(days.slice(0, 3).map((d) => d.stage)).toEqual(['threeHourly', 'threeHourly', 'threeHourly']);
     expect(days[0].cells.map((c) => c.hour)).toEqual([2, 5, 8, 11, 14, 17, 20, 23]);
     expect(days[0].cells.filter((c) => c.past).map((c) => c.hour)).toEqual([2, 5]);
+  });
+
+  it('knows the hours after sunset and before sunrise at the place', () => {
+    const night = (f: Forecast) =>
+      buildDays(f, 'ecmwf', MIDNIGHT)[2]
+        .cells.filter((c) => c.night)
+        .map((c) => c.hour);
+    // 13 October near Baden-Baden: sunrise about 7:37, sunset about 18:42
+    expect(night(fc)).toEqual([2, 5, 20, 23]);
+    // Svalbard: up from about 9 to 16:30
+    expect(night({ ...fc, lat: 78.2, lon: 15.6 })).toEqual([2, 5, 8, 17, 20, 23]);
   });
 
   it('takes the chosen model while it lasts, then the best global one', () => {
@@ -255,7 +265,7 @@ describe('model choice', () => {
   });
 });
 
-describe('bar heights and night hours', () => {
+describe('bar heights', () => {
   it('grows faster in light wind and is full from 28 kn', () => {
     expect(barShare(0)).toBe(0);
     expect(barShare(-3)).toBe(0);
@@ -264,9 +274,5 @@ describe('bar heights and night hours', () => {
     // 7 kn stands at 44 % rather than a quarter
     expect(barShare(7)).toBeCloseTo(0.435, 2);
     expect(barShare(14)).toBeGreaterThan(barShare(7));
-  });
-
-  it('takes the hours before 7 and after 20 for night', () => {
-    expect([2, 5, 8, 11, 14, 17, 20, 23].filter(isNight)).toEqual([2, 5, 23]);
   });
 });
