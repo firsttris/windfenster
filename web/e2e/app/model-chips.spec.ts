@@ -17,11 +17,11 @@ async function withRanking(page: Page, days: number) {
       n: 300,
       days,
       mae: 1.8 + i * 0.4,
-      bias: 0,
+      bias: 1.4,
       dirError: null,
-      hits: 0,
-      misses: 0,
-      falseAlarms: 0,
+      hits: 30,
+      misses: 10,
+      falseAlarms: 6,
     }));
     body.ranking = { days, scores, bestSuper: null, bestGlobal: null, mixFirst: false };
     await route.fulfill({ json: body });
@@ -53,7 +53,10 @@ test('the legend says what the places are and leads to the ranking card', async 
   await expect(region).toContainText('# Platz · Ø Abweichung');
   await region.getByRole('link', { name: 'Wer trifft an EDSB? ↓' }).click();
   await expect(page).toHaveURL(/#ranking$/);
-  await expect(page.getByRole('article', { name: 'Wer trifft an EDSB?' })).toBeInViewport();
+  const card = page.getByRole('article', { name: 'Wer trifft an EDSB?' });
+  await expect(card).toBeInViewport();
+  // Which way a model errs, and whether it hits the windy hours
+  await expect(card).toContainText('meist 1,4 kn zu stark · ab 14 kn: 75 % der Stunden erkannt · 17 % Fehlalarm');
 });
 
 test('under 14 days the legend says so', async ({ page }) => {

@@ -3,6 +3,7 @@
 //! model and weight the mix.
 
 mod run;
+mod score;
 
 use std::collections::HashMap;
 
@@ -13,6 +14,7 @@ use ts_rs::TS;
 use crate::time;
 
 pub use run::verify_day;
+pub use score::{Score, scores};
 
 /// Hours: lead times 0–24, 24–48 and 48–72 h.
 pub const BUCKETS: u8 = 3;
@@ -126,70 +128,6 @@ pub async fn store_day(
         .await?;
     }
     tx.commit().await
-}
-
-/// A model's errors over a span of days in one lead-time bucket.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Score {
-    pub model: String,
-    pub bucket: u8,
-    /// Days with at least one compared hour
-    pub days: i64,
-    pub errors: Errors,
-}
-
-#[derive(sqlx::FromRow)]
-struct ScoreRow {
-    model_id: String,
-    bucket: u8,
-    days: i64,
-    n: i64,
-    sum_abs: f64,
-    sum_err: f64,
-    n_dir: i64,
-    sum_dir: f64,
-    hits: i64,
-    misses: i64,
-    false_alarms: i64,
-}
-
-/// Scores of a station from `from_day` to `to_day` (yyyymmdd, both included).
-pub async fn scores(
-    db: &SqlitePool,
-    station_id: i64,
-    from_day: u32,
-    to_day: u32,
-) -> sqlx::Result<Vec<Score>> {
-    let rows: Vec<ScoreRow> = sqlx::query_as(
-        "SELECT model_id, bucket, COUNT(*) AS days, SUM(n) AS n, SUM(sum_abs) AS sum_abs, \
-         SUM(sum_err) AS sum_err, SUM(n_dir) AS n_dir, SUM(sum_dir) AS sum_dir, \
-         SUM(hits) AS hits, SUM(misses) AS misses, SUM(false_alarms) AS false_alarms \
-         FROM verification_daily WHERE station_id = ? AND day BETWEEN ? AND ? AND n > 0 \
-         GROUP BY model_id, bucket",
-    )
-    .bind(station_id)
-    .bind(from_day)
-    .bind(to_day)
-    .fetch_all(db)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|r| Score {
-            model: r.model_id,
-            bucket: r.bucket,
-            days: r.days,
-            errors: Errors {
-                n: r.n,
-                sum_abs: r.sum_abs,
-                sum_err: r.sum_err,
-                n_dir: r.n_dir,
-                sum_dir: r.sum_dir,
-                hits: r.hits,
-                misses: r.misses,
-                false_alarms: r.false_alarms,
-            },
-        })
-        .collect())
 }
 
 /// The span the ranking at `now` looks at: the last 30 UTC days including today.

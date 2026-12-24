@@ -91,7 +91,8 @@ pub async fn verified(
     now: i64,
 ) -> sqlx::Result<Verified> {
     let (from, to) = verification::ranking_days(now);
-    let scores = verification::scores(db, station_id, from, to).await?;
+    let in_use: Vec<&str> = models.iter().map(|m| m.id.as_str()).collect();
+    let scores = verification::scores(db, station_id, from, to, &in_use).await?;
     Ok(Verified {
         ranking: ranking(&scores, models),
         weights: Weights::from_scores(&scores),
@@ -290,5 +291,58 @@ mod tests {
         assert_eq!(out.series[0].wind, vec![Some(12.0); 3]);
         assert_eq!(out.series[0].dir[0], Some(270.0));
         assert_eq!(out.series.len(), 3);
+    }
+
+    /// A model taken out of WF_MODELS 15 days ago keeps its rows for a while; it is not ranked
+    /// and must not decide which days the others are ranked on.
+    #[tokio::test]
+    async fn a_model_no_longer_used_does_not_narrow_the_days() {
+        use crate::station::{self, NewStation, Station, StationSource};
+        let dir = tempfile::tempdir().unwrap();
+        let db = crate::db::connect(&dir.path().join("t.db")).await.unwrap();
+        crate::db::migrate(&db).await.unwrap();
+        let station = Station {
+            slug: "edsb".into(),
+            source: StationSource::Metar,
+            code: "EDSB".into(),
+            name: "Baden".into(),
+            country: None,
+            region: None,
+            municipality: None,
+            lat: 48.7794,
+            lon: 8.0805,
+            elevation_m: None,
+            has_taf: false,
+        };
+        let keywords = None;
+        station::upsert(&db, &[NewStation { station, keywords }], 1)
+            .await
+            .unwrap();
+        let id = station::id_of(&db, "edsb").await.unwrap().unwrap();
+        let now = 1_791_676_800; // 2026-10-11 00 UTC
+        let errors = |mae: f64| Errors {
+            n: 24,
+            sum_abs: mae * 24.0,
+            ..Errors::default()
+        };
+        for ago in 0..30 {
+            // d2 a little better in the first 15 days, arome much better in the last 15
+            let old = ago >= 15;
+            let mut rows = std::collections::HashMap::from([
+                (("d2".to_owned(), 0), errors(if old { 1.0 } else { 4.0 })),
+                (("arome".to_owned(), 0), errors(if old { 1.5 } else { 1.0 })),
+            ]);
+            if old {
+                rows.insert(("dropped".to_owned(), 0), errors(3.0));
+            }
+            let day = crate::time::yyyymmdd(now - ago * 86_400);
+            verification::store_day(&db, id, day, &rows).await.unwrap();
+        }
+        let models = [
+            model("d2", ModelClass::Super),
+            model("arome", ModelClass::Super),
+        ];
+        let r = verified(&db, id, &models, now).await.unwrap().ranking;
+        assert_eq!((r.days, r.best_super.as_deref()), (30, Some("arome")));
     }
 }

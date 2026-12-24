@@ -97,6 +97,9 @@ async fn verify_mix(
     let mut issues: Vec<i64> = series.iter().map(|s| s.fetched_at).collect();
     issues.sort_unstable();
     issues.dedup();
+    let mut in_use: Vec<&str> = series.iter().map(|s| s.model_id.as_str()).collect();
+    in_use.sort_unstable();
+    in_use.dedup();
     let mut weights: HashMap<u32, Weights> = HashMap::new();
     for &issued in &issues {
         let day = time::yyyymmdd(issued);
@@ -106,6 +109,7 @@ async fn verify_mix(
                 station_id,
                 time::yyyymmdd(issued - RANKING_DAYS * 86_400),
                 time::yyyymmdd(issued - 86_400),
+                &in_use,
             )
             .await?;
             e.insert(Weights::from_scores(&scores));
@@ -233,7 +237,7 @@ mod tests {
         );
         taf::store(&db, &[(id, t)]).await?;
         assert_eq!(verify_day(&db, day0).await?, 1);
-        let s = scores(&db, id, 20261011, 20261011).await?;
+        let s = scores(&db, id, 20261011, 20261011, &[]).await?;
         let taf_score = s.iter().find(|x| x.model == TAF && x.bucket == 0).unwrap();
         assert_eq!((taf_score.errors.n, taf_score.errors.mae()), (1, Some(1.0)));
         let mae = |m: &str| {
@@ -249,7 +253,7 @@ mod tests {
         assert_eq!(mae(MIX), Some(0.5));
         // Again: the day's rows are replaced, not added
         verify_day(&db, day0).await?;
-        assert_eq!(scores(&db, id, 20261011, 20261011).await?, s);
+        assert_eq!(scores(&db, id, 20261011, 20261011, &[]).await?, s);
         Ok(())
     }
 }

@@ -95,7 +95,11 @@ flowchart LR
   E --> W[mix weights<br>1/MAE²]
 ```
 
-- **Who hits here?**: the mean absolute error of the first day ahead over the last 30 days. A
+- **Who hits here?**: the mean absolute error of the first day ahead over the last 30 days. The
+  models with 14 days or more are compared **on the days they all have** (when those are 14 or
+  more), so nobody comes first for having missed a stormy week. Under each entry stands which way
+  it errs (from 1 kn on average) and how it does with 14 kn or more: the share of those hours it
+  had forecast, and the share of its forecasts that were a false alarm (from ten such hours). A
   point takes the ranking of a station at most 5 km away. The model chips at the top of the page
   carry each model's place and error; once a model has 14 days, the chips of its group (regional,
   global with the mix) follow the ranking instead of the fixed order.

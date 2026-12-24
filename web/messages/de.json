@@ -244,6 +244,10 @@
     }
   ],
   "ranking_method": "So wird verglichen",
+  "ranking_tooStrong": "meist {by} zu stark",
+  "ranking_tooWeak": "meist {by} zu schwach",
+  "ranking_caught": "ab {from}: {percent} % der Stunden erkannt",
+  "ranking_falseAlarms": "{percent} % Fehlalarm",
   "ranking_tafSub": "Flugwetter",
   "ranking_mixSub": "gewichtet",
   "agree_title": "Sind sich die Modelle einig?",
