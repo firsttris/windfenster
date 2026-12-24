@@ -46,6 +46,7 @@
   "source_dwd": "DWD-Station",
   "source_owm": "Community-Station",
   "point_title": "Punkt",
+  "offline_since": "Keine Verbindung. Du siehst den Stand von {time}.",
   "point_nearest": "Nächste Station: {name} ({code}), {distance}",
   "forecast_run": "Lauf {run} · {age}",
   "forecast_title": "10-Tage-Vorhersage",

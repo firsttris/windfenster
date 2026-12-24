@@ -115,6 +115,13 @@ The chart draws every model's wind for today from 7 to 19, the station's measure
 and errors stand on the model chips at the top of the page. How the ranking is
 made is in [Forecasts and models](forecasts.md#verification-and-ranking).
 
+## Without reception
+
+The app and the places opened last (their pages, and the cards of your spots) stay on the device.
+When the network fails, or takes longer than eight seconds, they show their last state with a line
+at the top that says from when; once the connection is back they load again. The wind map and the
+search need the network. Signing out removes what was kept.
+
 ## The wind map
 
 ![The wind map with the gust layer: a storm west of Ireland in yellow, orange and red over the British Isles and France](screenshot-map-gusts.png)

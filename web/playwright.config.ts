@@ -39,7 +39,14 @@ export default defineConfig({
       // The map loads in 5 to 10 seconds on a software GPU, and the pages wait on it at times
       expect: { timeout: 15_000 },
       // Passkeys need a secure context: localhost is one.
-      use: { ...chromium, baseURL: 'http://localhost:5299', locale: 'de-DE', timezoneId: 'Europe/Berlin' },
+      use: {
+        ...chromium,
+        baseURL: 'http://localhost:5299',
+        locale: 'de-DE',
+        timezoneId: 'Europe/Berlin',
+        // page.route() does not see what a service worker asks for; offline.spec.ts lets it in
+        serviceWorkers: 'block',
+      },
     },
   ],
   webServer: [

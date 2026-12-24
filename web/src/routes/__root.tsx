@@ -3,6 +3,7 @@ import { createRootRouteWithContext, Link, Outlet, useRouterState } from '@tanst
 import { LogIn, Map as MapIcon, Search, Settings, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { HeaderSlotContext } from '@/components/header-slot';
+import { OfflineBar } from '@/components/offline-bar';
 import { SearchButton, SearchProvider, useOpenSearch } from '@/components/search';
 import { meQuery, siteQuery } from '@/lib/api';
 import { watchTheme } from '@/lib/prefs';
@@ -34,6 +35,7 @@ function RootLayout() {
           }
         >
           {!fullscreen && <Banner />}
+          {!fullscreen && <OfflineBar />}
           <Header over={fullscreen} slot={setSlot} />
           <Outlet />
           {!fullscreen && <Footer />}

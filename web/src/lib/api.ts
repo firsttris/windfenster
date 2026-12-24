@@ -21,6 +21,7 @@ import type { StationHistory } from '@/bindings/StationHistory';
 import type { StationLive } from '@/bindings/StationLive';
 import type { StationStats } from '@/bindings/StationStats';
 import type { StationWind } from '@/bindings/StationWind';
+import { forgetKept, noteAge } from './offline';
 
 /** A failed API request: the HTTP status and the server's code (`null` when the answer came
  * from somewhere else, e.g. a proxy). Thrown, because TanStack Query expects rejections. */
@@ -52,7 +53,9 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     throw apiError(res.status, code);
   }
   if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  const data = (await res.json()) as T;
+  noteAge(data, res.headers);
+  return data;
 }
 
 /** POST, PUT, PATCH or DELETE with a JSON body. */
@@ -70,6 +73,7 @@ const ACCOUNT_QUERIES = ['favorites', 'passkeys', 'alarms', 'gear', 'admin'];
 
 export function forgetAccount(queryClient: QueryClient) {
   for (const key of ACCOUNT_QUERIES) queryClient.removeQueries({ queryKey: [key] });
+  void forgetKept();
 }
 
 /** The signed-in account, or null */

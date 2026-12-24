@@ -83,7 +83,7 @@ In short per area; the details are on the linked page of the [documentation](htt
 
 Also: [passkeys](https://firsttris.github.io/windfenster/accounts.html#signing-in) or e-mail and password,
 knots, m/s or km/h, German and English, light and dark, keyboard shortcuts on the map,
-station pages with meta tags for search engines, installable as an app;
+station pages with meta tags for search engines, installable as an app, the last state of the places you opened also without reception;
 every source with its licence in [Data sources](https://firsttris.github.io/windfenster/data-sources.html).
 
 ### Which model to trust at your spot

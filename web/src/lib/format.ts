@@ -45,6 +45,18 @@ export function clock(unix: number, timeZone: string): string {
   }).format(new Date(unix * 1000));
 }
 
+/** Day and time in the viewer's own time zone, e.g. "Do., 24. Dez., 14:50". */
+export function stamp(unix: number): string {
+  return new Intl.DateTimeFormat(intlLocale(), {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(unix * 1000));
+}
+
 export function formatNumber(n: number, digits = 0): string {
   return new Intl.NumberFormat(intlLocale(), {
     minimumFractionDigits: digits,

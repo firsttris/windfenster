@@ -5,14 +5,25 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import './styles.css';
+import { keepForOffline, shareUnlessOld } from './lib/offline';
 import { getLocale } from './paraglide/runtime';
 import { routeTree } from './routeTree.gen';
 
 document.documentElement.lang = getLocale();
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: 1,
+      // Without reception the service worker answers (lib/offline.ts)
+      networkMode: 'always',
+      structuralSharing: shareUnlessOld,
+    },
+  },
 });
+
+if (import.meta.env.PROD) keepForOffline(queryClient);
 
 const router = createRouter({
   routeTree,

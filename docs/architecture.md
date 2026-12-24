@@ -145,6 +145,11 @@ so a link preview and a search result show the station's name and region.
 
 ## Caches
 
+In the browser the service worker (`web/public/sw.js`) keeps the built files (cache first, their
+names carry a hash) and the last answers for the places opened (network first, at most 80). An
+answer it kept carries `x-stored-at`, from which `web/src/lib/offline.ts` dates the line above the
+page.
+
 The server keeps hot answers in memory ([moka](https://github.com/moka-rs/moka)): assembled
 forecasts per place, place search results, rankings, the map's pins and the pieces of ICON
 global. The map's textures are sent with an immutable cache header: a run's hour never changes.
