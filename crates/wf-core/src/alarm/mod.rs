@@ -15,7 +15,7 @@ use crate::units::WindUnit;
 pub use window::{Hour, Notice, Rule, Told, Window};
 
 /// A favourite's alarm settings.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, sqlx::FromRow, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct AlarmSettings {
@@ -29,11 +29,25 @@ pub struct AlarmSettings {
     pub live: bool,
     pub push: bool,
     pub email: bool,
+    /// The strongest gust that still counts, kn; null: any
+    #[serde(default)]
+    pub max_gust_kn: Option<f64>,
+    /// How many days ahead the forecast is told: 1 = today and tomorrow, up to 3
+    #[serde(default = "one_day")]
+    pub ahead_days: u8,
+}
+
+fn one_day() -> u8 {
+    1
 }
 
 impl AlarmSettings {
     pub fn valid(&self) -> bool {
         (0.0..=80.0).contains(&self.min_kn)
+            && self
+                .max_gust_kn
+                .is_none_or(|g| g > self.min_kn && g <= 120.0)
+            && (1..=3).contains(&self.ahead_days)
             && (self.forecast || self.live)
             && (self.push || self.email)
     }
@@ -138,22 +152,17 @@ pub fn known_push_service(endpoint: &str) -> bool {
     })
 }
 
-type SettingsRow = (f64, bool, bool, bool, bool, bool);
-
-fn settings((min_kn, gear, forecast, live, push, email): SettingsRow) -> AlarmSettings {
-    AlarmSettings {
-        min_kn,
-        gear,
-        forecast,
-        live,
-        push,
-        email,
-    }
+#[derive(sqlx::FromRow)]
+struct AlarmRow {
+    favorite_id: i64,
+    #[sqlx(flatten)]
+    settings: AlarmSettings,
 }
 
 pub async fn list(db: &SqlitePool, account_id: i64) -> sqlx::Result<Vec<Alarm>> {
-    let rows: Vec<(i64, f64, bool, bool, bool, bool, bool)> = sqlx::query_as(
-        "SELECT a.favorite_id, a.min_kn, a.gear, a.forecast, a.live, a.push, a.email \
+    let rows: Vec<AlarmRow> = sqlx::query_as(
+        "SELECT a.favorite_id, a.min_kn, a.gear, a.forecast, a.live, a.push, a.email, \
+         a.max_gust_kn, a.ahead_days \
          FROM alarm a JOIN favorite f ON f.id = a.favorite_id WHERE f.account_id = ? \
          ORDER BY f.position",
     )
@@ -162,9 +171,9 @@ pub async fn list(db: &SqlitePool, account_id: i64) -> sqlx::Result<Vec<Alarm>> 
     .await?;
     Ok(rows
         .into_iter()
-        .map(|(favorite_id, a, b, c, d, e, f)| Alarm {
-            favorite_id,
-            settings: settings((a, b, c, d, e, f)),
+        .map(|r| Alarm {
+            favorite_id: r.favorite_id,
+            settings: r.settings,
         })
         .collect())
 }
@@ -178,11 +187,13 @@ pub async fn set(
     now: i64,
 ) -> sqlx::Result<bool> {
     let done = sqlx::query(
-        "INSERT INTO alarm (favorite_id, min_kn, gear, forecast, live, push, email, created_at) \
-         SELECT id, ?, ?, ?, ?, ?, ?, ? FROM favorite WHERE id = ? AND account_id = ? \
+        "INSERT INTO alarm (favorite_id, min_kn, gear, forecast, live, push, email, \
+         max_gust_kn, ahead_days, created_at) \
+         SELECT id, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM favorite WHERE id = ? AND account_id = ? \
          ON CONFLICT (favorite_id) DO UPDATE SET min_kn = excluded.min_kn, gear = excluded.gear, \
          forecast = excluded.forecast, live = excluded.live, push = excluded.push, \
-         email = excluded.email",
+         email = excluded.email, max_gust_kn = excluded.max_gust_kn, \
+         ahead_days = excluded.ahead_days",
     )
     .bind(s.min_kn)
     .bind(s.gear)
@@ -190,6 +201,8 @@ pub async fn set(
     .bind(s.live)
     .bind(s.push)
     .bind(s.email)
+    .bind(s.max_gust_kn)
+    .bind(s.ahead_days)
     .bind(now)
     .bind(favorite_id)
     .bind(account_id)
@@ -347,12 +360,8 @@ struct JobRow {
     wind_from: Option<i64>,
     wind_to: Option<i64>,
     model: Option<String>,
-    min_kn: f64,
-    gear: bool,
-    forecast: bool,
-    live: bool,
-    push: bool,
-    email: bool,
+    #[sqlx(flatten)]
+    settings: AlarmSettings,
     account_id: i64,
     account_email: Option<String>,
     locale: String,
@@ -364,7 +373,7 @@ struct JobRow {
 pub async fn jobs(db: &SqlitePool) -> sqlx::Result<Vec<Job>> {
     let rows: Vec<JobRow> = sqlx::query_as(
         "SELECT f.id, f.slug, f.lat, f.lon, f.name, f.wind_from, f.wind_to, f.model, \
-         a.min_kn, a.gear, a.forecast, a.live, a.push, a.email, \
+         a.min_kn, a.gear, a.forecast, a.live, a.push, a.email, a.max_gust_kn, a.ahead_days, \
          c.id AS account_id, \
          CASE WHEN c.email_confirmed THEN c.email END AS account_email, c.locale, c.time_zone, c.unit \
          FROM alarm a JOIN favorite f ON f.id = a.favorite_id JOIN account c ON c.id = f.account_id \
@@ -390,7 +399,7 @@ pub async fn jobs(db: &SqlitePool) -> sqlx::Result<Vec<Job>> {
                 },
                 model: r.model,
             },
-            settings: settings((r.min_kn, r.gear, r.forecast, r.live, r.push, r.email)),
+            settings: r.settings,
             account_id: r.account_id,
             email: r.account_email,
             locale: r.locale,
@@ -509,6 +518,8 @@ mod tests {
             live: false,
             push: true,
             email: false,
+            max_gust_kn: None,
+            ahead_days: 1,
         };
         assert!(s.valid());
         assert!(!AlarmSettings { push: false, ..s }.valid());

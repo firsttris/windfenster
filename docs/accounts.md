@@ -48,10 +48,10 @@ account in the browser, and it moves to the account at the first sign-in.
 
 ## Alarms
 
-Each saved spot has a bell for its alarm: from how much mean wind, optionally only hours some
-piece of "Mein Material" fits, told ahead from the forecast (the best window of today and
-tomorrow, at least two hours in a row, from the spot's directions, in daylight; again when it
-moves by two hours or 4 kn, and when it falls through; one that began before 7 is told at 7 if two
+Each saved spot has a bell for its alarm: from how much mean wind, up to which gusts (any, unless set), optionally only hours some
+piece of "Mein Material" fits, told ahead from the forecast (the best window of each day, today and
+tomorrow or up to three days ahead, at least two hours in a row, from the spot's directions, in daylight; again when it
+moves by two hours or 4 kn, and when it falls through, but past tomorrow only once, changes from the day before on; one that began before 7 is told at 7 if two
 hours of it are left) and/or live when the station measures it
 twice in a row (once a day); nothing goes out between 21 and 7 local time. The server checks
 every alarm every ten minutes against the spot's forecast and the latest measurements, and
@@ -76,7 +76,7 @@ hours then come from the wind map's fields (ICON-D2, ICON global, ECMWF).
 ```mermaid
 flowchart LR
   T[every 10 minutes] --> C{each alarm}
-  C -->|ahead| F[forecast windows<br>from the spot's model:<br>today and tomorrow,<br>2+ hours, the spot's<br>directions, daylight]
+  C -->|ahead| F[forecast windows<br>from the spot's model:<br>today to 1–3 days ahead,<br>2+ hours, the spot's<br>directions, daylight]
   C -->|live| M[the station measured it<br>twice in a row]
   F & M --> Q{new, or moved by<br>2 h / 4 kn, or gone?<br>not 21–7 local}
   Q -->|yes| S[Web Push<br>and e-mail]

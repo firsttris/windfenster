@@ -13,6 +13,8 @@ describe('a new alarm', () => {
       live: true,
       push: true,
       email: false,
+      maxGustKn: null,
+      aheadDays: 1,
     });
     expect(newAlarm([], false)).toMatchObject({ minKn: 12, gear: false, live: false });
   });

@@ -63,6 +63,7 @@ function AlarmDialog({ favorite, alarm, onClose }: { favorite: Favorite; alarm: 
   const station = favorite.slug !== null;
   const [s, setS] = useState<AlarmSettings>(() => alarm?.settings ?? newAlarm(gear, station));
   const [wind, setWind] = useState(() => round(s.minKn * PER_KN[unit]));
+  const [gust, setGust] = useState(() => (s.maxGustKn === null ? '' : round(s.maxGustKn * PER_KN[unit])));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<AlarmSettings>) => setS((x) => ({ ...x, ...patch }));
@@ -81,11 +82,13 @@ function AlarmDialog({ favorite, alarm, onClose }: { favorite: Favorite; alarm: 
       setBusy(false);
     }
   };
+  const knots = (typed: string) => Number(typed.replace(',', '.')) / PER_KN[unit];
   const save = (e: FormEvent) => {
     e.preventDefault();
     const settings: AlarmSettings = {
       ...s,
-      minKn: Number(wind.replace(',', '.')) / PER_KN[unit],
+      minKn: knots(wind),
+      maxGustKn: gust.trim() === '' ? null : knots(gust),
       gear: s.gear && gear.length > 0,
       live: s.live && station,
       email: s.email && mailReady,
@@ -114,18 +117,14 @@ function AlarmDialog({ favorite, alarm, onClose }: { favorite: Favorite; alarm: 
             </DialogTitle>
             <DialogDescription className="m-0 text-muted-foreground text-sm">{m.alarm_lead()}</DialogDescription>
           </div>
-          <label className="flex items-center justify-between gap-3 font-medium text-sm">
-            {m.alarm_from()}
-            <span className="flex items-center gap-2 font-normal">
-              <input
-                inputMode="decimal"
-                value={wind}
-                onChange={(e) => setWind(e.target.value)}
-                className="h-10 w-20 rounded-md border bg-background px-3 text-right text-base outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-              />
-              <span className="w-10 text-muted-foreground">{UNIT_LABEL[unit]}</span>
-            </span>
-          </label>
+          <WindField label={m.alarm_from()} value={wind} onChange={setWind} unit={UNIT_LABEL[unit]} />
+          <WindField
+            label={m.alarm_maxGust()}
+            value={gust}
+            onChange={setGust}
+            unit={UNIT_LABEL[unit]}
+            placeholder={m.alarm_anyGust()}
+          />
           {gear.length > 0 && (
             <Check
               checked={s.gear}
@@ -142,6 +141,20 @@ function AlarmDialog({ favorite, alarm, onClose }: { favorite: Favorite; alarm: 
               label={m.alarm_forecast()}
               hint={m.alarm_forecastHint()}
             />
+            {s.forecast && (
+              <label className="ml-6 flex items-center justify-between gap-3 text-sm">
+                {m.alarm_ahead()}
+                <select
+                  value={s.aheadDays}
+                  onChange={(e) => set({ aheadDays: Number(e.target.value) })}
+                  className="h-10 rounded-md border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                >
+                  <option value={1}>{m.alarm_ahead1()}</option>
+                  <option value={2}>{m.alarm_ahead2()}</option>
+                  <option value={3}>{m.alarm_ahead3()}</option>
+                </select>
+              </label>
+            )}
             {station && (
               <Check
                 checked={s.live}
@@ -194,6 +207,30 @@ function AlarmDialog({ favorite, alarm, onClose }: { favorite: Favorite; alarm: 
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function WindField(p: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  unit: string;
+  placeholder?: string;
+}) {
+  return (
+    <label className="flex items-center justify-between gap-3 font-medium text-sm">
+      {p.label}
+      <span className="flex items-center gap-2 font-normal">
+        <input
+          inputMode="decimal"
+          value={p.value}
+          placeholder={p.placeholder}
+          onChange={(e) => p.onChange(e.target.value)}
+          className="h-10 w-20 rounded-md border bg-background px-3 text-right text-base outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+        />
+        <span className="w-10 text-muted-foreground">{p.unit}</span>
+      </span>
+    </label>
   );
 }
 

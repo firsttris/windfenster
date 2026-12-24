@@ -19,4 +19,12 @@ forecast: boolean,
 /**
  * Tell when the station measures it (stations only)
  */
-live: boolean, push: boolean, email: boolean, };
+live: boolean, push: boolean, email: boolean, 
+/**
+ * The strongest gust that still counts, kn; null: any
+ */
+maxGustKn: number | null, 
+/**
+ * How many days ahead the forecast is told: 1 = today and tomorrow, up to 3
+ */
+aheadDays: number, };

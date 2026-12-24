@@ -65,6 +65,15 @@ test('a passkey account: sign up, save a spot with its alarm, sign out and in ag
   const alarm = page.getByRole('dialog', { name: /Alarm für/ });
   await expect(alarm).toBeVisible();
   await expect(alarm.getByText('E-Mails sind auf diesem Server nicht eingerichtet.')).toBeVisible();
+  // Not above 30 kn of gusts, three days ahead: kept as set
+  await alarm.getByLabel('Böen höchstens').fill('30');
+  await alarm.getByLabel('Wie weit voraus').selectOption('bis zu 3 Tage');
+  await alarm.getByRole('button', { name: 'Alarm speichern' }).click();
+  await expect(alarm).toBeHidden();
+  await page.reload();
+  await page.getByRole('button', { name: 'Alarm an', exact: true }).click();
+  await expect(alarm.getByLabel('Böen höchstens')).toHaveValue('30');
+  await expect(alarm.getByLabel('Wie weit voraus')).toHaveValue('3');
   await alarm.press('Escape');
 
   // The home page lists it, in place of the example stations

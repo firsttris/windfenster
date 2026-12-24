@@ -31,6 +31,8 @@ async fn spot(dir: &std::path::Path) -> (Alarms, Job) {
         live: false,
         push: true,
         email: false,
+        max_gust_kn: None,
+        ahead_days: 1,
     };
     alarm::set(&db, me, fav.id, &settings, 1).await.unwrap();
     let app = axum::Router::new().fallback(|| async { axum::http::StatusCode::CREATED });
@@ -72,6 +74,7 @@ async fn tells_a_window_that_began_before_seven() {
         .map(|h| Hour {
             at: midnight + h * H,
             wind: if (4..9).contains(&h) { 18.0 } else { 5.0 },
+            gust: None,
             dir: 240.0,
         })
         .collect();
@@ -83,6 +86,7 @@ async fn tells_a_window_that_began_before_seven() {
     };
     let rule = Rule {
         min_kn: 14.0,
+        max_gust_kn: None,
         sector: None,
         gear: None,
         lat: 48.78,
@@ -107,6 +111,62 @@ async fn tells_a_window_that_began_before_seven() {
     assert_eq!((told.start, told.end), (seven, midnight + 9 * H));
 }
 
+/// Wind only in three days: told once by an alarm that looks that far, changes only later
+#[tokio::test]
+async fn looks_as_many_days_ahead_as_set() {
+    let midnight = 1_782_000_000; // 2026-06-21 00:00 UTC
+    let hours = |from: i64| -> Vec<Hour> {
+        (0..96)
+            .map(|h| Hour {
+                at: midnight + h * H,
+                wind: if (from..from + 4).contains(&(h - 72)) {
+                    18.0
+                } else {
+                    5.0
+                },
+                gust: None,
+                dir: 240.0,
+            })
+            .collect()
+    };
+    let told = async |ahead_days: u8| {
+        let dir = tempfile::tempdir().unwrap();
+        let (alarms, mut job) = spot(dir.path()).await;
+        job.settings.ahead_days = ahead_days;
+        let ctx = Ctx {
+            lang: Lang::De,
+            tz: Tz::Europe__Berlin,
+            unit: job.unit,
+            spot: "x",
+        };
+        let rule = Rule {
+            min_kn: 14.0,
+            max_gust_kn: None,
+            sector: None,
+            gear: None,
+            lat: 48.78,
+            lon: 8.08,
+        };
+        let mut out = Vec::new();
+        // Three days before; then the window moved by three hours, seen two and one day before
+        for (day, from) in [(0, 10), (1, 13), (2, 13)] {
+            let now = midnight + (day * 24 + 8) * H;
+            forecast(&alarms, &job, &ctx, &rule, &hours(from), now)
+                .await
+                .unwrap();
+            let n: i64 = sqlx::query_scalar("SELECT count(*) FROM alarm_delivery")
+                .fetch_one(&alarms.db)
+                .await
+                .unwrap();
+            out.push(n);
+        }
+        out
+    };
+    assert_eq!(told(1).await, [0, 0, 1]);
+    assert_eq!(told(2).await, [0, 1, 1]);
+    assert_eq!(told(3).await, [1, 1, 2]);
+}
+
 /// Messages told for a spot at a place over the rounds
 async fn deliveries(lat: f64, lon: f64, hours: &[Hour], rounds: &[i64]) -> i64 {
     let dir = tempfile::tempdir().unwrap();
@@ -119,6 +179,7 @@ async fn deliveries(lat: f64, lon: f64, hours: &[Hour], rounds: &[i64]) -> i64 {
     };
     let rule = Rule {
         min_kn: 14.0,
+        max_gust_kn: None,
         sector: None,
         gear: None,
         lat,
@@ -143,6 +204,7 @@ async fn a_window_over_midnight_is_told_once() {
         .map(|h| Hour {
             at: midnight + h * H,
             wind: if (18..33).contains(&h) { 18.0 } else { 5.0 },
+            gust: None,
             dir: 240.0,
         })
         .collect();
@@ -161,6 +223,7 @@ async fn one_hour_left_of_a_three_hour_step_is_not_told() {
         .map(|i| Hour {
             at: midnight + i * 3 * H,
             wind: if i == 1 { 18.0 } else { 5.0 },
+            gust: None,
             dir: 240.0,
         })
         .collect();

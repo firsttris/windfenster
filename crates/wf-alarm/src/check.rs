@@ -1,4 +1,4 @@
-//! One alarm, one round: the forecast windows of today and tomorrow against what was told, and
+//! One alarm, one round: the forecast windows of the days ahead against what was told, and
 //! the station's latest measurements.
 
 use chrono_tz::Tz;
@@ -11,8 +11,6 @@ use crate::outlook::{Place, Sources, outlook};
 use crate::text::{Ctx, Lang};
 use crate::{Alarms, Error};
 
-/// Windows starting within this are told.
-const AHEAD_S: i64 = 48 * 3_600;
 /// Messages go out between these local hours only.
 const AWAKE: std::ops::Range<u32> = 7..21;
 /// A measurement older than this is not "now".
@@ -48,6 +46,7 @@ pub async fn job(a: &Alarms, index: Option<&MapIndex>, job: &Job, now: i64) -> R
     let f = &job.favorite;
     let rule = Rule {
         min_kn: job.settings.min_kn,
+        max_gust_kn: job.settings.max_gust_kn,
         sector: f.sector,
         gear: gear.as_deref(),
         lat: f.lat,
@@ -71,6 +70,7 @@ pub async fn job(a: &Alarms, index: Option<&MapIndex>, job: &Job, now: i64) -> R
             .map(|h| Hour {
                 at: h.valid_at,
                 wind: f64::from(h.wind),
+                gust: h.gust.map(f64::from),
                 dir: f64::from(h.dir),
             })
             .collect();
@@ -87,7 +87,9 @@ pub async fn job(a: &Alarms, index: Option<&MapIndex>, job: &Job, now: i64) -> R
     Ok(())
 }
 
-/// The best window of each of today and tomorrow, against what was told about that day. A running
+/// The best window of each day from today to as far ahead as the alarm looks, against what was
+/// told about that day; what lies past tomorrow is told once, and changes only from the day
+/// before on, as they are many that far out. A running
 /// one counts too: one that came into the forecast overnight may begin before anyone is told.
 async fn forecast(
     a: &Alarms,
@@ -104,17 +106,19 @@ async fn forecast(
     let running_told = yesterday.flatten().is_some_and(|w| w.end > now);
     let windows: Vec<Window> = window::windows_from(hours, rule, now)
         .into_iter()
-        .filter(|w| w.start <= now + AHEAD_S && !(running_told && w.start <= now))
+        .filter(|w| !(running_told && w.start <= now))
         .collect();
-    let today = ctx.day(now);
-    let tomorrow = ctx.day(now + 86_400);
-    for day in [today, tomorrow] {
+    for ahead in 0..=i64::from(job.settings.ahead_days) {
+        let day = ctx.day(now + ahead * 86_400);
         let best = windows
             .iter()
             .filter(|w| ctx.day(w.start) == day)
             .max_by(|x, y| x.peak_kn.total_cmp(&y.peak_kn))
             .copied();
         let told = alarm::told(&a.db, job.favorite.id, day, Kind::Window).await?;
+        if ahead > 1 && told.is_some() {
+            continue;
+        }
         let Some(notice) = window::decide(told, best, now) else {
             continue;
         };
@@ -175,8 +179,16 @@ async fn live(
         return Ok(());
     };
     // A variable direction meets no sector.
-    let counts = |&(at, wind, _, dir): &(i64, f64, Option<f64>, Option<f64>)| {
-        (rule.sector.is_none() || dir.is_some()) && rule.counts(at, wind, dir.unwrap_or(0.0))
+    let counts = |&(at, wind, gust, dir): &(i64, f64, Option<f64>, Option<f64>)| {
+        (rule.sector.is_none() || dir.is_some()) && {
+            let dir = dir.unwrap_or(0.0);
+            rule.counts(&Hour {
+                at,
+                wind,
+                gust,
+                dir,
+            })
+        }
     };
     if last.0 < now - FRESH_S || last.0 - before.0 > STEADY_S || !counts(last) || !counts(before) {
         return Ok(());

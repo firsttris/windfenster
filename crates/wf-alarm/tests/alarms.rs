@@ -119,6 +119,8 @@ async fn tells_once_when_the_station_measures_it() -> Result<(), Box<dyn std::er
         live: true,
         push: true,
         email: false,
+        max_gust_kn: None,
+        ahead_days: 1,
     };
     alarm::set(&db, me, fav.id, &settings, 1).await?;
 
@@ -219,6 +221,8 @@ async fn sleeps_at_night_and_needs_the_direction() -> Result<(), Box<dyn std::er
         live: true,
         push: true,
         email: false,
+        max_gust_kn: None,
+        ahead_days: 1,
     };
     alarm::set(&db, me, fav.id, &settings, 1).await?;
     let (url, seen) = push_service().await;
