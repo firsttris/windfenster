@@ -64,7 +64,9 @@ local stand-ins for the data sources) and Vitest for the logic in `web/src/lib` 
 Playwright runner and the Vite server of the gpu tests run on Bun (`bun --bun playwright test`,
 `bun --bun vite`), not Node. It needs Playwright's Chromium (`cd web && bunx playwright install chromium`), or
 another one in `PW_CHROMIUM`. CI runs them in the official Playwright image of the version in
-the lockfile, in two halves at once (`--shard`), each in about two minutes. CI builds the Docker
+the lockfile, in two halves at once (`--shard`), each in about two minutes. **Audit** checks both lockfiles against
+the known vulnerabilities, weekly too; what cannot be fixed yet stands with its reason in
+`.cargo/audit.toml`. CI builds the Docker
 image only when its own files change (`Dockerfile`, `docker/`, `Cargo.lock`, the package
 manifests), by hand and on its weekly run; the image's build cooks the Rust dependencies in a
 layer of their own with cargo-chef, so a code change compiles only the workspace crates. Its

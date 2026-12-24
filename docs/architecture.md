@@ -143,6 +143,16 @@ The app renders in the browser, but `/station/{slug}` is served by the server wi
 title, description, Open Graph tags and JSON-LD filled into `index.html` (`wf-api/src/meta.rs`),
 so a link preview and a search result show the station's name and region.
 
+## What a page may do
+
+Every answer carries a Content-Security-Policy and its companions
+(`crates/wf-api/src/security.rs`): only the build's own scripts run, nothing loads from another
+host, no other site can put the app into a frame, and no file's type is guessed. The one inline
+script, which sets the theme before the first paint, is let in by its hash; the build writes it
+(`web/scripts/script-hashes.mjs`). A proxy that adds scripts of its own to pages (Cloudflare's Web
+Analytics or Rocket Loader) has them blocked: turn that off there. HTTPS and `Strict-Transport-Security`
+are the proxy's.
+
 ## Caches
 
 In the browser the service worker (`web/public/sw.js`) keeps the built files (cache first, their

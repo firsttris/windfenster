@@ -1,0 +1,38 @@
+name: Audit
+
+# Known vulnerabilities in the packages of the lockfiles: when one changes, and once a week,
+# because advisories come without a change here. Updates come from Renovate (renovate.json5).
+on:
+  push:
+    branches: [main]
+    paths: [Cargo.lock, bun.lock, .github/workflows/audit.yml]
+  pull_request:
+    paths: [Cargo.lock, bun.lock, .github/workflows/audit.yml]
+  workflow_dispatch:
+  schedule:
+    - cron: "41 4 * * 3"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      # The advisories of RustSec; an unmaintained crate is a warning, no failure
+      - run: cargo audit
+      # Those of the npm registry
+      - if: ${{ !cancelled() }}
+        run: bun audit

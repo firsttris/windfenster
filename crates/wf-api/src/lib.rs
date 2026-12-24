@@ -17,6 +17,7 @@ mod meta;
 pub mod outlook;
 pub mod ranking;
 pub mod search;
+mod security;
 pub mod site;
 mod spa;
 pub mod stats;
@@ -338,6 +339,7 @@ pub fn router(state: AppState) -> Router {
                         .and(NotForContentType::const_new(map::MVT)),
                 ),
         )
+        .layer(axum::middleware::map_response(security::headers))
 }
 
 /// `GET /api/health`: the server is up and the database answers.

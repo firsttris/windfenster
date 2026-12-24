@@ -14,6 +14,13 @@ pub fn index_html() -> Option<String> {
     Assets::get("index.html").map(|f| String::from_utf8_lossy(&f.data).into_owned())
 }
 
+/// The hashes of index.html's inline scripts, for the Content-Security-Policy.
+pub fn script_hashes() -> String {
+    Assets::get("script-hashes.txt").map_or_else(String::new, |f| {
+        String::from_utf8_lossy(&f.data).into_owned()
+    })
+}
+
 /// Serves the built SPA; unknown paths get `index.html` so client-side routes work.
 pub async fn serve(State(state): State<AppState>, uri: Uri, headers: HeaderMap) -> Response {
     // Font stacks have spaces: /glyphs/Noto%20Sans%20Regular/0-255.pbf
