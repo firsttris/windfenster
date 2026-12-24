@@ -30,13 +30,30 @@ Checks, as CI runs them:
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace     # also writes the TypeScript bindings
-bun run lint               # Biome
+bun run lint               # Biome and the shared checks (below)
 bun run typecheck
 bun run test
 bun run build
 cargo build -p windfenster # the server the browser tests run against
 bun run e2e                # browser tests (Playwright): the map's shaders and the whole app
 ```
+
+`bun run lint` also runs the checks every project shares
+([firsttris/workflows](https://github.com/firsttris/workflows#checks), settings in `checks.json`):
+
+| Check | Fails on |
+|---|---|
+| `file-size` | a TypeScript or Rust file past 400 lines |
+| `i18n` | a message missing in one language or used nowhere, a text written into the code |
+| `cycles` | a ring of imports between the folders of `web/src` |
+| `let` | a new `let`; on purpose with `// let: <reason>` above it |
+
+What was over a limit before the check is listed in `.checks/` and stays allowed; the lists only get
+shorter (`bunx checks <check> --clean`). Biome notes functions past 80 lines without failing, and on
+a pull request CI prints hints (`bunx checks pr`): a function grown past 80 lines, code without docs,
+a fix without a test. The package is pinned to a commit in `package.json`, as an archive from
+github.com, because cloud sessions cannot reach GitHub's API for a `github:` dependency; to update
+it, put the newer commit there and run `bun install`.
 
 ## Tests
 

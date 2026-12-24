@@ -31,6 +31,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # `checks pr` compares with the merge base
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
@@ -45,6 +47,9 @@ jobs:
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
           bun run lint
+      # Hints on what grew too long or has no docs or test; never fails
+      - if: github.event_name == 'pull_request'
+        run: bun run --bun checks pr
 
       # The tests also write the ts-rs bindings. Starting from an empty folder catches
       # bindings of types that no longer exist, too.

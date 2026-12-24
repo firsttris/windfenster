@@ -1,0 +1,7 @@
+# Imports between modules that close a ring, from before the check (checks cycles,
+# firsttris/workflows). Break them in a pull request of their own; `checks cycles --clean` drops
+# the ones that no longer close a ring. A new one is never added here.
+web/src/components/forecast -> web/src/components/verification
+web/src/components/verification -> web/src/components/forecast
+web/src/lib -> web/src/ui
+web/src/ui -> web/src/lib

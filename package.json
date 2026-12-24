@@ -14,12 +14,13 @@
     "test": "bun run --filter @windfenster/web test",
     "typecheck": "bun run --filter @windfenster/web typecheck",
     "bindings": "cargo test --workspace export_bindings",
-    "lint": "biome check .",
+    "lint": "biome check --error-on-warnings . && checks",
     "format": "biome check --write .",
     "e2e": "bun run --filter @windfenster/web e2e",
     "screenshots": "bun run --filter @windfenster/web screenshots"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.15"
+    "@biomejs/biome": "^2.5.15",
+    "@firsttris/checks": "https://github.com/firsttris/workflows/archive/4a91e9f4ee6be857a789f09d6a03562d9d8df134.tar.gz"
   }
 }

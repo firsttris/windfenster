@@ -1,0 +1,13 @@
+{
+  "fileSize": { "include": ["web/src/**/*.{ts,tsx}", "crates/*/src/**/*.rs"] },
+  "i18n": {
+    "project": "web/project.inlang",
+    "include": ["web/src/**/*.{ts,tsx}"],
+    "dynamicPrefixes": ["meta_"]
+  },
+  "cycles": {
+    "modules": ["web/src/components/*", "web/src/lib", "web/src/ui", "web/src/routes"],
+    "aliases": { "@/": "web/src/" }
+  },
+  "let": {}
+}
