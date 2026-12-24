@@ -186,7 +186,7 @@ pub async fn pins(db: &SqlitePool, since: i64) -> sqlx::Result<Vec<GaugePin>> {
 pub fn estimated_current_ms(water: Option<&str>, flow_m3s: f64) -> Option<f64> {
     const RHINE_M2: f64 = 300.0 * 6.0;
     const SURFACE: f64 = 1.3;
-    (water == Some("Rhein") && flow_m3s > 0.0).then(|| flow_m3s / RHINE_M2 * SURFACE)
+    (water == Some("Rhein") && flow_m3s > 0.0).then_some(flow_m3s / RHINE_M2 * SURFACE)
 }
 
 #[cfg(test)]
