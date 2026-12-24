@@ -29,7 +29,7 @@ fn mean(
             total += w;
         }
     }
-    (total > 0.0).then(|| (sum / total) as f32)
+    (total > 0.0).then_some((sum / total) as f32)
 }
 
 /// The mix at time `t`. Wind, gusts, temperature, rain and cloud are weighted means; the

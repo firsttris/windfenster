@@ -87,7 +87,7 @@ impl Errors {
     }
 
     pub fn mae(&self) -> Option<f64> {
-        (self.n > 0).then(|| self.sum_abs / self.n as f64)
+        (self.n > 0).then_some(self.sum_abs / self.n as f64)
     }
 }
 
@@ -282,7 +282,7 @@ impl ModelScore {
             days,
             mae: e.mae()?,
             bias: e.sum_err / e.n as f64,
-            dir_error: (e.n_dir > 0).then(|| e.sum_dir / e.n_dir as f64),
+            dir_error: (e.n_dir > 0).then_some(e.sum_dir / e.n_dir as f64),
             hits: e.hits,
             misses: e.misses,
             false_alarms: e.false_alarms,
