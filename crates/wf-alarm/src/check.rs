@@ -106,9 +106,14 @@ async fn forecast(
     hours: &[Hour],
     now: i64,
 ) -> Result<(), Error> {
+    // Under the midnight sun a window can run over the user's midnight: told the day before, the
+    // rest of it is not news.
+    let yesterday =
+        alarm::told(&a.db, job.favorite.id, ctx.day(now - 86_400), Kind::Window).await?;
+    let running_told = yesterday.flatten().is_some_and(|w| w.end > now);
     let windows: Vec<Window> = window::windows_from(hours, rule, now)
         .into_iter()
-        .filter(|w| w.start <= now + AHEAD_S)
+        .filter(|w| w.start <= now + AHEAD_S && !(running_told && w.start <= now))
         .collect();
     let today = ctx.day(now);
     let tomorrow = ctx.day(now + 86_400);
@@ -354,5 +359,66 @@ mod tests {
             .flatten()
             .unwrap();
         assert_eq!((told.start, told.end), (seven, midnight + 9 * H));
+    }
+
+    /// Messages told for a spot at a place over the rounds
+    async fn deliveries(lat: f64, lon: f64, hours: &[Hour], rounds: &[i64]) -> i64 {
+        let dir = tempfile::tempdir().unwrap();
+        let (alarms, job) = spot(dir.path()).await;
+        let ctx = Ctx {
+            lang: Lang::De,
+            tz: Tz::Europe__Berlin,
+            unit: job.unit,
+            spot: "x",
+        };
+        let rule = Rule {
+            min_kn: 14.0,
+            sector: None,
+            gear: None,
+            lat,
+            lon,
+        };
+        for &now in rounds {
+            forecast(&alarms, &job, &ctx, &rule, hours, now)
+                .await
+                .unwrap();
+        }
+        sqlx::query_scalar("SELECT count(*) FROM alarm_delivery")
+            .fetch_one(&alarms.db)
+            .await
+            .unwrap()
+    }
+
+    /// Lofoten, midnight sun: 20 to 11 local, told in the afternoon, unchanged in the morning
+    #[tokio::test]
+    async fn a_window_over_midnight_is_told_once() {
+        let midnight = 1_782_000_000; // 2026-06-21 00:00 UTC
+        let hours: Vec<Hour> = (0..48)
+            .map(|h| Hour {
+                at: midnight + h * H,
+                wind: if (18..33).contains(&h) { 18.0 } else { 5.0 },
+                dir: 240.0,
+            })
+            .collect();
+        let rounds = [midnight + 13 * H, midnight + 29 * H]; // 15:00, and 07:00 the next day
+        assert_eq!(deliveries(68.1, 13.6, &hours, &rounds[..1]).await, 1);
+        assert_eq!(deliveries(68.1, 13.6, &hours, &rounds).await, 1);
+        // Nobody told of it the day before: it is news in the morning
+        assert_eq!(deliveries(68.1, 13.6, &hours, &rounds[1..]).await, 1);
+    }
+
+    /// Three-hourly steps: wind from 05 to 08 local only; at 7 one hour is left
+    #[tokio::test]
+    async fn one_hour_left_of_a_three_hour_step_is_not_told() {
+        let midnight = 1_782_000_000;
+        let hours: Vec<Hour> = (0..8)
+            .map(|i| Hour {
+                at: midnight + i * 3 * H,
+                wind: if i == 1 { 18.0 } else { 5.0 },
+                dir: 240.0,
+            })
+            .collect();
+        // Rhodes: the sun is up at 03 UTC
+        assert_eq!(deliveries(36.4, 28.1, &hours, &[midnight + 5 * H]).await, 0);
     }
 }

@@ -64,13 +64,17 @@ fn step(hours: &[Hour], i: usize) -> i64 {
     }
 }
 
-/// The windows still to come, or running with at least `MIN_LEN_S` left: a running one counts from
-/// the present hour on, so its peak is one still ahead.
+/// The windows still to come, or running with at least `MIN_LEN_S` left from the present full hour
+/// (a step may be three hours long): a running one starts at the present step, so its peak is one
+/// still ahead.
 pub fn windows_from(hours: &[Hour], rule: &Rule, now: i64) -> Vec<Window> {
     let present = (0..hours.len())
         .find(|&i| hours[i].at + step(hours, i) > now)
         .unwrap_or(hours.len());
-    windows(&hours[present..], rule)
+    let hour = now - now.rem_euclid(3_600);
+    let mut out = windows(&hours[present..], rule);
+    out.retain(|w| w.start > now || w.end - hour >= MIN_LEN_S);
+    out
 }
 
 /// The windows in the hours (ascending), at least `MIN_LEN_S` long.
