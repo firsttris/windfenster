@@ -166,6 +166,10 @@ test('the search finds stations and places, and a place has a forecast', async (
   await page.getByRole('option', { name: /^Rheinmünster/ }).click();
   await expect(page).toHaveURL(/\/point\?/);
   await expect(page.getByRole('heading', { name: '10-Tage-Vorhersage' })).toBeVisible();
+  // What the nearest station measures, and that it is not here
+  await expect(page.getByRole('article', { name: 'Jetzt gemessen' })).toContainText(
+    /An der Station .+, [\d,]+ km entfernt/,
+  );
 });
 
 test('the sources page, from the footer', async ({ page }) => {

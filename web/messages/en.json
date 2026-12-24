@@ -93,6 +93,7 @@
   "scale_windIn": "Wind in {unit}",
   "time_justNow": "just now",
   "live_title": "Measured now",
+  "live_at": "At the station {name}, {distance} away",
   "live_clock": "{time}",
   "live_old": "out of date",
   "live_none": "No measurement in the last 24 hours.",

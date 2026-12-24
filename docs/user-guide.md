@@ -24,12 +24,13 @@ its point page. On the map, a result flies there and opens the spot instead.
 
 From the top:
 
-1. **Measured now** (stations): the newest METAR or DWD value with a compass (an arrow from where
+1. **Measured now**: the newest METAR or DWD value with a compass (an arrow from where
    the wind comes to where it blows, the range a METAR says it varied in, and for a saved spot its
    good directions as a green arc and whether the wind now works there), then two folds: the airport
    forecast (TAF) in plain words and the raw METAR translated group by group. Beside it **Do the
    models agree?**: the spread between the models at the windiest daytime hour of the next two
-   days.
+   days. A point shows what the nearest station measures, with its name and distance, when it is
+   within 25 km.
 2. **Model chips**, right above the forecast, in one row: first the regional high-resolution models
    (ICON-D2, ICON-CH1, ICON-CH2, ICON-2I, AROME, HARMONIE, hour by hour), after a line the global
    ones (ECMWF, UKMO, ICON-EU, GFS, every 3 hours) and the **Windfenster mix**, a weighted mean of
