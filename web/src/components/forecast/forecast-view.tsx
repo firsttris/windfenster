@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { TriangleAlert } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
@@ -8,7 +7,6 @@ import type { Taf } from '@/bindings/Taf';
 import { AgreementTile } from '@/components/verification/agreement-tile';
 import { CompareChart } from '@/components/verification/compare-chart';
 import { RankingCard } from '@/components/verification/ranking-card';
-import { favoritesQuery, meQuery } from '@/lib/api';
 import { dayGlance, spotWorks } from '@/lib/day-glance';
 import { type FavoriteTarget, findFavorite } from '@/lib/favorites';
 import { autoModel, buildDays, initialModel, localClock, MIX, modeOf } from '@/lib/forecast';
@@ -19,6 +17,7 @@ import { useUnit } from '@/lib/prefs';
 import { UNIT_LABEL, WIND_UNITS } from '@/lib/units';
 import { useGear } from '@/lib/use-gear';
 import { useNow } from '@/lib/use-now';
+import { useSpots } from '@/lib/use-spots';
 import { m } from '@/paraglide/messages';
 import { Segmented } from '@/ui/segmented';
 import { AnswerLine } from './answer-line';
@@ -51,9 +50,8 @@ interface Props {
 export function ForecastView({ fc, tiles, measured, taf, ranking, rankingStation, history, spot }: Props) {
   const [unit, setUnit] = useUnit();
   const [picked, setPicked] = useState<string | null>(null);
-  const me = useQuery(meQuery);
-  const favorites = useQuery({ ...favoritesQuery, enabled: Boolean(me.data) });
-  const fav = spot && favorites.data ? findFavorite(favorites.data, spot) : undefined;
+  const { spots } = useSpots();
+  const fav = spot && findFavorite(spots, spot);
   const globalModel = autoModel(fc, ranking, 'global');
   // The one picked, else the saved spot's starting model where it has values, else automatic
   const spotModel = fav?.model && fc.series.some((s) => s.model === fav.model) ? fav.model : null;

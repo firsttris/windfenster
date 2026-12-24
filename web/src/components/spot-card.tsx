@@ -28,7 +28,16 @@ const dayFmt = () => new Intl.DateTimeFormat(intlLocale(), { weekday: 'short' })
 const whenFmt = () =>
   new Intl.DateTimeFormat(intlLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
-export function SpotCard({ favorite: f, onEdit }: { favorite: Favorite; onEdit: () => void }) {
+export function SpotCard({
+  favorite: f,
+  alarm,
+  onEdit,
+}: {
+  favorite: Favorite;
+  /** It can have an alarm: it belongs to an account */
+  alarm: boolean;
+  onEdit: () => void;
+}) {
   const [unit] = useUnit();
   const now = useNow();
   const { gear } = useGear();
@@ -59,7 +68,7 @@ export function SpotCard({ favorite: f, onEdit }: { favorite: Favorite; onEdit: 
         </span>
       </Link>
       <div className="absolute top-3 right-3 z-10 flex gap-0.5">
-        <AlarmButton favorite={f} compact />
+        {alarm && <AlarmButton favorite={f} compact />}
         <button
           type="button"
           aria-label={`${m.home_favoritesEdit()}: ${f.name}`}
@@ -106,7 +115,7 @@ export function SpotCard({ favorite: f, onEdit }: { favorite: Favorite; onEdit: 
           </div>
         </div>
       ) : (
-        <div className="h-[34px] animate-pulse rounded-full bg-muted" />
+        <Waiting settled={!outlook.isPending} />
       )}
 
       {best && (
@@ -130,5 +139,14 @@ export function SpotCard({ favorite: f, onEdit }: { favorite: Favorite; onEdit: 
         </p>
       )}
     </article>
+  );
+}
+
+/** In place of the band: a skeleton while it loads, a word when there is no forecast */
+function Waiting({ settled }: { settled: boolean }) {
+  return settled ? (
+    <p className="m-0 text-muted-foreground text-sm">{m.spot_noForecast()}</p>
+  ) : (
+    <div className="h-[34px] animate-pulse rounded-full bg-muted" />
   );
 }

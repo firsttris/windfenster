@@ -31,9 +31,23 @@ test('a passkey account: sign up, save a spot with its alarm, sign out and in ag
   const { cdp, authenticatorId } = await authenticator(page);
   const name = someone('Kim');
 
-  // A spot needs an account: the button leads to the sign-up and back
+  // Without an account the spot stays in this browser, with its own name and GFS to open with
   await page.goto('/station/edsb');
-  await page.getByRole('link', { name: 'Als Spot merken' }).click();
+  await page.getByRole('button', { name: 'Als Spot merken' }).click();
+  const spot = page.getByRole('dialog', { name: 'Dein Spot' });
+  await expect(spot).toContainText('Er bleibt in diesem Browser');
+  await spot.getByLabel('Name').fill('Baden Airpark');
+  await spot.getByLabel('Startmodell').selectOption({ label: 'GFS' });
+  await spot.getByRole('button', { name: 'Speichern' }).click();
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Deine Spots' })).toBeVisible();
+  await page
+    .getByRole('link', { name: /Baden Airpark/ })
+    .first()
+    .click();
+
+  // Its alarm needs one: the button leads to the sign-up and back, and the spot comes along
+  await page.getByRole('link', { name: 'Alarm', exact: true }).click();
   await expect(page).toHaveURL(/\/login\?redirect=%2Fstation%2Fedsb/);
   await page.getByRole('button', { name: 'Ich bin neu hier' }).click();
   await page.getByLabel('Dein Name').fill(name);
@@ -42,14 +56,10 @@ test('a passkey account: sign up, save a spot with its alarm, sign out and in ag
   const { credentials } = await cdp.send('WebAuthn.getCredentials', { authenticatorId });
   expect(credentials).toHaveLength(1);
   await expect(page.getByRole('link', { name: `Konto von ${name}` })).toBeVisible();
-
-  // Save the spot, with its own name and GFS to open with
-  await page.getByRole('button', { name: 'Als Spot merken' }).click();
-  const spot = page.getByRole('dialog', { name: 'Dein Spot' });
-  await spot.getByLabel('Name').fill('Baden Airpark');
-  await spot.getByLabel('Startmodell').selectOption({ label: 'GFS' });
-  await spot.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByRole('button', { name: 'Gemerkt' })).toBeVisible();
+  await expect
+    .poll(async () => (await (await page.request.get('/api/favorites')).json()).map((f: { name: string }) => f.name))
+    .toEqual(['Baden Airpark']);
   // The forecast opens with it, also after a reload
   await expect(page.getByRole('button', { name: /^GFS 13 km/ })).toHaveAttribute('aria-pressed', 'true');
   await page.reload();

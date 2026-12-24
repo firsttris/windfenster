@@ -6,7 +6,7 @@ description: How to read Windfenster's station pages, the ten-day wind forecast,
 
 Windfenster has three kinds of pages: a **station** (an airport with METAR reports or a DWD
 wind station), a **point** (any place on earth, by map click or search) and the **wind map**.
-Spots, gear and alarms come with an account.
+Spots and gear stay in the browser, or with an account on every device; alarms need the account.
 
 The app speaks German and English (the switch in the footer), follows the system's light or dark
 mode (the sun and moon button), and shows wind in knots, m/s or km/h (the switch beside the ten days' colour scale, kept in the
@@ -17,6 +17,11 @@ browser).
 The search in the header (or **Ctrl K** / **⌘K**) finds stations by name, code (EDSB, LGRP) or
 town, places by name, and coordinates such as `48.78, 8.08`. A station opens its page, a place
 its point page. On the map, a result flies there and opens the spot instead.
+
+**Near me** on the start page lists the stations within 150 km that measure now, nearest first, and
+leads to the forecast for your position. The browser asks before it shares the position; the
+distances are worked out on the device, and only the forecast link sends the place, rounded to
+0.01° (about 1 km).
 
 ## Station and point pages
 
@@ -170,7 +175,7 @@ With *reduce motion* set in the system, arrows that stand still take the particl
 
 ## Spots, gear and alarms
 
-Signed in (passkey, or e-mail and password) you can
+You can
 
 - **save a spot**: the star on a station or point page, with your own name, the wind
   directions that work there and the model its forecast opens with (*Starting model*: automatic,
@@ -178,8 +183,9 @@ Signed in (passkey, or e-mail and password) you can
   coming days as one band, in place of the two example stations it shows a first visit;
 - enter **your gear** under *My gear*: every kite, wing, sail and parawing with the wind range you
   ride it in, or a template per kind and level. The forecast then shows what fits each hour;
-- set an **alarm** per spot (the bell): from how much wind, optionally only when some of your gear
-  fits, told ahead from the forecast and/or when the station measures it. By push and e-mail.
+- signed in (passkey, or e-mail and password) set an **alarm** per spot (the bell): from how much
+  wind and up to which gusts, optionally only when some of your gear
+  fits, told up to three days ahead from the forecast and/or when the station measures it. By push and e-mail.
 
 On the account page you add a passkey on each device you sign in with, name it, and remove one
 you no longer use (a lost phone, a password manager given up); the last way into the account

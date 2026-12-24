@@ -7,6 +7,7 @@ import { OfflineBar } from '@/components/offline-bar';
 import { SearchButton, SearchProvider, useOpenSearch } from '@/components/search';
 import { meQuery, siteQuery } from '@/lib/api';
 import { watchTheme } from '@/lib/prefs';
+import { useMoveSpots } from '@/lib/use-spots';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages';
 import { Button } from '@/ui/button';
@@ -23,6 +24,7 @@ const REPO = 'https://github.com/firsttris/windfenster';
 
 function RootLayout() {
   useEffect(() => watchTheme(), []);
+  useMoveSpots();
   // The map fills the whole window, the header floats over it; its sources stand on the map itself.
   const fullscreen = useRouterState({ select: (s) => s.location.pathname === '/map' });
   const [slot, setSlot] = useState<HTMLElement | null>(null);

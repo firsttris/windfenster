@@ -5,7 +5,7 @@ import type { Observation } from '@/bindings/Observation';
 import type { Sector } from '@/bindings/Sector';
 import type { Station } from '@/bindings/Station';
 import type { Taf } from '@/bindings/Taf';
-import { favoritesQuery, liveQuery, meQuery } from '@/lib/api';
+import { liveQuery } from '@/lib/api';
 import { variation } from '@/lib/compass-rose';
 import { type FavoriteTarget, findFavorite, inSector } from '@/lib/favorites';
 import { ago, clock, compass } from '@/lib/format';
@@ -16,6 +16,7 @@ import { useUnit } from '@/lib/prefs';
 import { groupWhat, groupWhen, prevailingBefore } from '@/lib/taf-text';
 import { formatWind, UNIT_LABEL } from '@/lib/units';
 import { useNow } from '@/lib/use-now';
+import { useSpots } from '@/lib/use-spots';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages';
 import { Card, CardHeader, CardMeta, CardTitle } from '@/ui/card';
@@ -37,10 +38,9 @@ export function LiveTile({
   spot?: FavoriteTarget;
 }) {
   const q = useQuery(liveQuery(station.slug));
-  const me = useQuery(meQuery);
-  const favorites = useQuery({ ...favoritesQuery, enabled: Boolean(me.data) });
+  const { spots } = useSpots();
   // The directions that work, where the place is a saved spot
-  const sector = (favorites.data && findFavorite(favorites.data, spot)?.sector) ?? null;
+  const sector = findFavorite(spots, spot)?.sector ?? null;
   const now = useNow();
   const obs = q.data ? latest(q.data.observations) : null;
   const taf = q.data?.taf ? <TafBlock taf={q.data.taf} timeZone={timeZone} now={now} /> : null;

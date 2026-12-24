@@ -4,8 +4,9 @@ description: Accounts with passkeys or e-mail and password, saved spots with the
 
 # Accounts, spots and alarms
 
-Forecasts, the map and every station work without an account. An account keeps your spots, your
-gear and your alarms.
+Forecasts, the map and every station work without an account. Spots and
+gear work without one too and stay in the browser; with an account they are on every device, and
+alarms can reach you. What the browser kept moves to the account at the sign-in.
 
 ## Signing in
 
@@ -32,6 +33,8 @@ out are deleted every hour.
 
 A spot is a saved station or point with your own name and, optionally, the **wind directions
 that work there** (a sector, clockwise from one compass point to another). Up to 100 per account.
+Without an account they stay in this browser (`localStorage`); at the sign-in those the account does
+not have yet go to it and leave the browser.
 The start page shows each spot at a glance, with nothing to set: the wind measured there now
 (stations), the coming days as one band in the wind scale's colours (hours
 from directions that do not work there faded) and the strongest hour by daylight. The forecast's
