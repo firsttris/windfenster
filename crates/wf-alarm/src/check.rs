@@ -96,7 +96,8 @@ pub fn hours(series: &MapSeries) -> Vec<Hour> {
     out
 }
 
-/// The best window of each of today and tomorrow, against what was told about that day.
+/// The best window of each of today and tomorrow, against what was told about that day. A running
+/// one counts too: one that came into the forecast overnight may begin before anyone is told.
 async fn forecast(
     a: &Alarms,
     job: &Job,
@@ -105,9 +106,9 @@ async fn forecast(
     hours: &[Hour],
     now: i64,
 ) -> Result<(), Error> {
-    let windows: Vec<Window> = window::windows(hours, rule)
+    let windows: Vec<Window> = window::windows_from(hours, rule, now)
         .into_iter()
-        .filter(|w| w.start > now && w.start <= now + AHEAD_S)
+        .filter(|w| w.start <= now + AHEAD_S)
         .collect();
     let today = ctx.day(now);
     let tomorrow = ctx.day(now + 86_400);
@@ -250,5 +251,108 @@ mod tests {
                 (15, 12)
             ]
         );
+    }
+
+    const H: i64 = 3_600;
+
+    /// An account with a forecast alarm from 14 kn at a spot on the Rhine, its browser's push
+    /// service a local stand-in that takes every message
+    async fn spot(dir: &std::path::Path) -> (Alarms, Job) {
+        use wf_core::alarm::{AlarmSettings, PushSubscription};
+        use wf_core::favorite::{self, FavoriteInput};
+
+        let db = wf_core::db::connect(&dir.join("t.db")).await.unwrap();
+        wf_core::db::migrate(&db).await.unwrap();
+        let me = wf_core::account::create(&db, "u1", "Ana", "c1", "{}", 0)
+            .await
+            .unwrap();
+        let input = FavoriteInput {
+            slug: None,
+            lat: 48.78,
+            lon: 8.08,
+            name: "Baggersee".into(),
+            sector: None,
+            model: None,
+        };
+        let fav = favorite::add(&db, me, &input, 1).await.unwrap().unwrap();
+        let settings = AlarmSettings {
+            min_kn: 14.0,
+            gear: false,
+            forecast: true,
+            live: false,
+            push: true,
+            email: false,
+        };
+        alarm::set(&db, me, fav.id, &settings, 1).await.unwrap();
+        let app = axum::Router::new().fallback(|| async { axum::http::StatusCode::CREATED });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let endpoint = format!("http://{}/1", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        // Any point on the curve is a valid key: P-256's generator
+        let p256dh = "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU";
+        let browser = PushSubscription {
+            endpoint,
+            p256dh: p256dh.into(),
+            auth: "BwcHBwcHBwcHBwcHBwcHBw".into(),
+        };
+        alarm::subscribe(&db, me, &browser, 1).await.unwrap();
+        let push = crate::Push::load_or_create(&dir.join("vapid.pem"), "mailto:a@b.c".into())
+            .unwrap()
+            .allowing_any_host();
+        let job = alarm::jobs(&db).await.unwrap().remove(0);
+        let alarms = Alarms {
+            db,
+            map: None,
+            push: Some(push),
+            mail: None,
+            public_url: None,
+        };
+        (alarms, job)
+    }
+
+    /// Wind from 06 to 11 local time comes into the forecast overnight: told at 7, once.
+    #[tokio::test]
+    async fn tells_a_window_that_began_before_seven() {
+        let dir = tempfile::tempdir().unwrap();
+        let (alarms, job) = spot(dir.path()).await;
+        // 2026-06-21 00:00 UTC, 02:00 in Germany
+        let midnight = 1_782_000_000;
+        let hours: Vec<Hour> = (0..24)
+            .map(|h| Hour {
+                at: midnight + h * H,
+                wind: if (4..9).contains(&h) { 18.0 } else { 5.0 },
+                dir: 240.0,
+            })
+            .collect();
+        let ctx = Ctx {
+            lang: Lang::De,
+            tz: Tz::Europe__Berlin,
+            unit: job.unit,
+            spot: "Baggersee",
+        };
+        let rule = Rule {
+            min_kn: 14.0,
+            sector: None,
+            gear: None,
+            lat: 48.78,
+            lon: 8.08,
+        };
+        let seven = midnight + 5 * H;
+        for now in [seven, seven + 600, seven + 2 * H] {
+            forecast(&alarms, &job, &ctx, &rule, &hours, now)
+                .await
+                .unwrap();
+        }
+        let sent: i64 = sqlx::query_scalar("SELECT count(*) FROM alarm_delivery")
+            .fetch_one(&alarms.db)
+            .await
+            .unwrap();
+        assert_eq!(sent, 1);
+        let told = alarm::told(&alarms.db, job.favorite.id, ctx.day(seven), Kind::Window)
+            .await
+            .unwrap()
+            .flatten()
+            .unwrap();
+        assert_eq!((told.start, told.end), (seven, midnight + 9 * H));
     }
 }

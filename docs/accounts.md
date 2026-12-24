@@ -51,7 +51,8 @@ account in the browser, and it moves to the account at the first sign-in.
 Each saved spot has a bell for its alarm: from how much mean wind, optionally only hours some
 piece of "Mein Material" fits, told ahead from the forecast (the best window of today and
 tomorrow, at least two hours in a row, from the spot's directions, in daylight; again when it
-moves by two hours or 4 kn, and when it falls through) and/or live when the station measures it
+moves by two hours or 4 kn, and when it falls through; one that began before 7 is told at 7 if two
+hours of it are left) and/or live when the station measures it
 twice in a row (once a day); nothing goes out between 21 and 7 local time. The server checks
 every alarm every ten minutes against the wind map's fields and the latest measurements, and
 sends push messages (Web Push with its own VAPID key, `vapid.pem` in the data directory, made on

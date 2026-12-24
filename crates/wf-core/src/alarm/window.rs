@@ -55,17 +55,30 @@ pub struct Window {
     pub dir: f64,
 }
 
+/// How long hour `i` lasts: until the next one; the last as long as the one before.
+fn step(hours: &[Hour], i: usize) -> i64 {
+    match (hours.get(i + 1), i.checked_sub(1).map(|j| hours[j])) {
+        (Some(n), _) => (n.at - hours[i].at).min(MAX_STEP_S),
+        (None, Some(p)) => (hours[i].at - p.at).min(MAX_STEP_S),
+        (None, None) => 3_600,
+    }
+}
+
+/// The windows still to come, or running with at least `MIN_LEN_S` left: a running one counts from
+/// the present hour on, so its peak is one still ahead.
+pub fn windows_from(hours: &[Hour], rule: &Rule, now: i64) -> Vec<Window> {
+    let present = (0..hours.len())
+        .find(|&i| hours[i].at + step(hours, i) > now)
+        .unwrap_or(hours.len());
+    windows(&hours[present..], rule)
+}
+
 /// The windows in the hours (ascending), at least `MIN_LEN_S` long.
 pub fn windows(hours: &[Hour], rule: &Rule) -> Vec<Window> {
     let mut out = Vec::new();
     let mut open: Option<Window> = None;
     for (i, h) in hours.iter().enumerate() {
-        // An hour lasts until the next one; the last as long as the one before.
-        let step = match (hours.get(i + 1), i.checked_sub(1).map(|j| hours[j])) {
-            (Some(n), _) => (n.at - h.at).min(MAX_STEP_S),
-            (None, Some(p)) => (h.at - p.at).min(MAX_STEP_S),
-            (None, None) => 3_600,
-        };
+        let step = step(hours, i);
         if !rule.counts(h.at, h.wind, h.dir) {
             out.extend(open.take());
             continue;
@@ -229,6 +242,29 @@ mod tests {
             })
             .collect();
         assert!(windows(&night, &rule()).is_empty());
+    }
+
+    #[test]
+    fn a_running_window_counts_from_the_present_hour() {
+        // 10–15 UTC, the peak at 10
+        let h = hours(&[22.0, 14.0, 15.0, 16.0, 14.0, 8.0]);
+        let at = |now: i64| windows_from(&h, &rule(), now);
+        assert_eq!(at(JUNE + 9 * H), windows(&h, &rule()));
+        // At 12:20 the hour from 12 still runs; what is ahead peaks at 13.
+        assert_eq!(
+            at(JUNE + 12 * H + 1_200),
+            [Window {
+                start: JUNE + 12 * H,
+                end: JUNE + 15 * H,
+                peak_kn: 16.0,
+                peak_at: JUNE + 13 * H,
+                dir: 240.0
+            }]
+        );
+        // One hour left is too short, and nothing is left past the last hour.
+        assert!(at(JUNE + 14 * H).is_empty());
+        assert!(at(JUNE + 40 * H).is_empty());
+        assert!(windows_from(&[], &rule(), JUNE).is_empty());
     }
 
     #[test]
