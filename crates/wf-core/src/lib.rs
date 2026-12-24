@@ -16,6 +16,8 @@ pub mod geo;
 pub mod mix;
 pub mod model;
 pub mod observation;
+pub mod outlook;
+pub mod ranking;
 pub mod series;
 pub mod station;
 pub mod status;

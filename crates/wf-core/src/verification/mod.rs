@@ -3,6 +3,7 @@
 //! model and weight the mix.
 
 mod run;
+mod score;
 
 use std::collections::HashMap;
 
@@ -10,9 +11,11 @@ use serde::Serialize;
 use sqlx::SqlitePool;
 use ts_rs::TS;
 
+use crate::mix::Trust;
 use crate::time;
 
 pub use run::verify_day;
+pub use score::{Score, scores};
 
 /// Hours: lead times 0–24, 24–48 and 48–72 h.
 pub const BUCKETS: u8 = 3;
@@ -128,70 +131,6 @@ pub async fn store_day(
     tx.commit().await
 }
 
-/// A model's errors over a span of days in one lead-time bucket.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Score {
-    pub model: String,
-    pub bucket: u8,
-    /// Days with at least one compared hour
-    pub days: i64,
-    pub errors: Errors,
-}
-
-#[derive(sqlx::FromRow)]
-struct ScoreRow {
-    model_id: String,
-    bucket: u8,
-    days: i64,
-    n: i64,
-    sum_abs: f64,
-    sum_err: f64,
-    n_dir: i64,
-    sum_dir: f64,
-    hits: i64,
-    misses: i64,
-    false_alarms: i64,
-}
-
-/// Scores of a station from `from_day` to `to_day` (yyyymmdd, both included).
-pub async fn scores(
-    db: &SqlitePool,
-    station_id: i64,
-    from_day: u32,
-    to_day: u32,
-) -> sqlx::Result<Vec<Score>> {
-    let rows: Vec<ScoreRow> = sqlx::query_as(
-        "SELECT model_id, bucket, COUNT(*) AS days, SUM(n) AS n, SUM(sum_abs) AS sum_abs, \
-         SUM(sum_err) AS sum_err, SUM(n_dir) AS n_dir, SUM(sum_dir) AS sum_dir, \
-         SUM(hits) AS hits, SUM(misses) AS misses, SUM(false_alarms) AS false_alarms \
-         FROM verification_daily WHERE station_id = ? AND day BETWEEN ? AND ? AND n > 0 \
-         GROUP BY model_id, bucket",
-    )
-    .bind(station_id)
-    .bind(from_day)
-    .bind(to_day)
-    .fetch_all(db)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|r| Score {
-            model: r.model_id,
-            bucket: r.bucket,
-            days: r.days,
-            errors: Errors {
-                n: r.n,
-                sum_abs: r.sum_abs,
-                sum_err: r.sum_err,
-                n_dir: r.n_dir,
-                sum_dir: r.sum_dir,
-                hits: r.hits,
-                misses: r.misses,
-                false_alarms: r.false_alarms,
-            },
-        })
-        .collect())
-}
-
 /// The span the ranking at `now` looks at: the last 30 UTC days including today.
 pub fn ranking_days(now: i64) -> (u32, u32) {
     (
@@ -202,10 +141,12 @@ pub fn ranking_days(now: i64) -> (u32, u32) {
 
 /// Mix weights per lead-time bucket: 1/MAE² of each model at the station once there are 14
 /// days of data, else all models alike. A model without data in a bucket gets the smallest
-/// weight there.
+/// weight there. With them each model's mean error, which the mix takes off.
 #[derive(Debug, Clone, Default)]
 pub struct Weights {
     by_bucket: [HashMap<String, f64>; BUCKETS as usize],
+    /// Mean error of each model with 14 days of data, kn; above 0 it forecasts too much
+    bias: [HashMap<String, f64>; BUCKETS as usize],
 }
 
 impl Weights {
@@ -223,6 +164,10 @@ impl Weights {
                 w.by_bucket[usize::from(s.bucket)]
                     .insert(s.model.clone(), 1.0 / mae.max(0.5).powi(2));
             }
+            if s.days >= MIN_DAYS {
+                w.bias[usize::from(s.bucket)]
+                    .insert(s.model.clone(), s.errors.sum_err / s.errors.n.max(1) as f64);
+            }
         }
         w
     }
@@ -236,6 +181,22 @@ impl Weights {
         m.get(model)
             .copied()
             .unwrap_or_else(|| m.values().copied().fold(f64::INFINITY, f64::min))
+    }
+
+    /// How much too strong the model is at the station on average, kn; 0 without enough data.
+    pub fn bias(&self, model: &str, bucket: u8) -> f64 {
+        self.bias[usize::from(bucket.min(BUCKETS - 1))]
+            .get(model)
+            .copied()
+            .unwrap_or(0.0)
+    }
+
+    /// How the mix takes a model at this lead time.
+    pub fn trust(&self, model: &str, bucket: u8) -> Trust {
+        Trust {
+            weight: self.weight(model, bucket),
+            bias: self.bias(model, bucket),
+        }
     }
 }
 
@@ -341,5 +302,17 @@ mod tests {
         // Unknown in this bucket: the smallest weight; other buckets without data: alike.
         assert_eq!(w.weight("c", 0), 0.25);
         assert_eq!(w.weight("a", 2), 1.0);
+
+        // a forecasts 2 kn too much on average; c's 5 days are too few to correct it by
+        let leaning = |model: &str, days: i64| {
+            let mut s = score(model, days, 3.0);
+            s.errors.sum_err = 20.0;
+            s
+        };
+        let w = Weights::from_scores(&[leaning("a", 20), leaning("c", 5)]);
+        assert_eq!(
+            (w.bias("a", 0), w.bias("c", 0), w.bias("a", 1)),
+            (2.0, 0.0, 0.0)
+        );
     }
 }

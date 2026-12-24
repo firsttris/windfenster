@@ -395,6 +395,7 @@ async fn serve(args: ServeArgs) -> Result<()> {
         db.clone(),
         &args.data.data_dir,
         map.clone(),
+        forecasts.clone(),
         &args.mail,
         non_empty(&args.public_url),
     )?);

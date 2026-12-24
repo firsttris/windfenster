@@ -15,8 +15,8 @@ from open sources ([Data sources](data-sources.md)).
 - It shows **which model was right** at each station: every model is checked against the
   measurements every hour, and the page opens with the best one there
   ([Forecasts and models](forecasts.md#verification-and-ranking)).
-- **Measured, TAF and forecast in one table**, hour by hour, so you see at a glance whether the
-  forecast is holding today.
+- **Forecast and TAF hour by hour, the measurements on the same page**, so you see at a glance
+  whether the forecast is holding today.
 - The map blends **ICON-D2 at 2.2 km** into the global models without an edge, and at town zoom
   the particles keep the wind's colours.
 - **Your gear and your spot's directions** turn the forecast into "it works from 14 to 17".

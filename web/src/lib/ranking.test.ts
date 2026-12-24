@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Model } from '@/bindings/Model';
 import type { ModelScore } from '@/bindings/ModelScore';
 import type { Ranking } from '@/bindings/Ranking';
-import { byRank, chipRanks } from './ranking';
+import { byRank, chipRanks, traits } from './ranking';
 
 const model = (id: string): Model => ({
   id,
@@ -49,5 +49,21 @@ describe('ranks on the chips', () => {
     const ranks = chipRanks(ranking([score('ch1', 1.2, 3), score('harmonie', 1.5), score('arome', 1.9)]));
     expect(byRank(models, ranks).map((m) => m.id)).toEqual(['harmonie', 'arome', 'icon_d2', 'ch1']);
     expect(byRank(models, new Map()).map((m) => m.id)).toEqual(['icon_d2', 'ch1', 'arome', 'harmonie']);
+  });
+});
+
+describe('what a score says beyond the error', () => {
+  it('names a lean from 1 kn on, and the windy hours hit and missed', () => {
+    const s = { ...score('arome', 2), bias: 1.4, hits: 30, misses: 10, falseAlarms: 6 };
+    expect(traits(s)).toEqual({ leans: 1.4, caught: 75, falseAlarms: 17 });
+    expect(traits({ ...s, bias: -0.9 }).leans).toBeNull();
+    expect(traits({ ...s, bias: -2 }).leans).toBe(-2);
+  });
+
+  it('says nothing from a few windy hours or days', () => {
+    const calm = { ...score('arome', 2), hits: 4, misses: 5, falseAlarms: 6 };
+    expect(traits(calm)).toEqual({ leans: null, caught: null, falseAlarms: 60 });
+    const young = { ...score('arome', 2, 13), bias: 3, hits: 40, misses: 10 };
+    expect(traits(young)).toEqual({ leans: null, caught: null, falseAlarms: null });
   });
 });

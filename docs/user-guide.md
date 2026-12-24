@@ -6,7 +6,7 @@ description: How to read Windfenster's station pages, the ten-day wind forecast,
 
 Windfenster has three kinds of pages: a **station** (an airport with METAR reports or a DWD
 wind station), a **point** (any place on earth, by map click or search) and the **wind map**.
-Spots, gear and alarms come with an account.
+Spots and gear stay in the browser, or with an account on every device; alarms need the account.
 
 The app speaks German and English (the switch in the footer), follows the system's light or dark
 mode (the sun and moon button), and shows wind in knots, m/s or km/h (the switch beside the ten days' colour scale, kept in the
@@ -18,18 +18,29 @@ The search in the header (or **Ctrl K** / **⌘K**) finds stations by name, code
 town, places by name, and coordinates such as `48.78, 8.08`. A station opens its page, a place
 its point page. On the map, a result flies there and opens the spot instead.
 
+**Near me** on the start page lists the stations within 150 km that measure now, nearest first, and
+leads to the forecast for your position. The browser asks before it shares the position; the
+distances are worked out on the device, and only the forecast link sends the place, rounded to
+0.01° (about 1 km).
+
 ## Station and point pages
 
 ![A station page in Windfenster: Karlsruhe Baden-Baden Airport with the model chips, the live METAR (16 kn from SW, gusts 25), the water level of the Rhine at Iffezheim, the models' agreement and the TAF in plain words](screenshot-station.png)
 
-From the top:
+First, in one sentence, **when it blows here**: the best window of the next three days in the model
+the page opens with, with its strongest wind, the gusts and whether the models agree on it. For a
+saved spot the hours count that work there (its directions, your gear); else daylight hours from
+12 kn. When none does, it names the most wind there is.
 
-1. **Measured now** (stations): the newest METAR or DWD value with a compass (an arrow from where
+Then, from the top:
+
+1. **Measured now**: the newest METAR or DWD value with a compass (an arrow from where
    the wind comes to where it blows, the range a METAR says it varied in, and for a saved spot its
    good directions as a green arc and whether the wind now works there), then two folds: the airport
    forecast (TAF) in plain words and the raw METAR translated group by group. Beside it **Do the
    models agree?**: the spread between the models at the windiest daytime hour of the next two
-   days.
+   days. A point shows what the nearest station measures, with its name and distance, when it is
+   within 25 km.
 2. **Model chips**, right above the forecast, in one row: first the regional high-resolution models
    (ICON-D2, ICON-CH1, ICON-CH2, ICON-2I, AROME, HARMONIE, hour by hour), after a line the global
    ones (ECMWF, UKMO, ICON-EU, GFS, every 3 hours) and the **Windfenster mix**, a weighted mean of
@@ -45,13 +56,14 @@ From the top:
    the count. *Models explained* under it opens a page on what each model is good for, at the
    chosen model, with the models to look at first per area (North Sea, the Alps, Lake Garda, …).
 3. **The ten-day forecast.**
-4. **Measurements over the day** (stations): the last 24 hours and the ten days before, mean
+4. **Who hits here?** (stations): the ranking of the models from the last 30 days, right under the
+   days, so that it is clear whom to believe.
+5. **Measurements over the day** (stations): the last 24 hours and the ten days before, mean
    wind, gusts and direction, as a chart with the value under the pointer.
-5. **Wind statistics** (stations): ten years of wind per month as a rose and the share of windy
+6. **Wind statistics** (stations): ten years of wind per month as a rose and the share of windy
    days; then *Water* (within 15 km of a gauge): level, flood state and, on the Rhine, the
    estimated current.
-6. **Models compared · today** and **Who hits here?**: the models' wind for today against what
-   was measured so far, and the ranking from the last 30 days.
+7. **Models compared · today**: the models' wind for today against what was measured so far.
 
 ### The ten days at a glance
 
@@ -59,12 +71,12 @@ From the top:
 
 The quick view shows all ten days in one row. Each tile has
 
-- **eight bars**, one every three hours, as high as the wind and in its colour; the night hours
-  paler; the **gust** as a tick above the bar;
+- **eight bars**, one every three hours, as high as the wind and in its colour; the hours
+  after sunset and before sunrise paler; the **gust** as a tick above the bar;
 - the **main direction** over the day (the mean of the wind vectors, so strong hours count more)
   as an arrow with its compass point;
 - the **models' agreement** as a dot and a word (high, medium, low);
-- the **strongest wind** of the daytime.
+- the **strongest wind** while the sun is up.
 
 On a [saved spot](accounts.md#spots) the hours that work there are marked green under the bars,
 and the whole tile turns green: daylight, from the spot's wind directions, and enough wind for
@@ -77,7 +89,8 @@ the clock; with a fine regional model selected, today and tomorrow are **hourly 
 instead. From day 8 the card says *Trend*: the models compute coarser there.
 
 **On a phone** the days do not scroll sideways. Above them a strip shows all ten days with their
-wind every 3 hours; a tap jumps to the day. Each day lists its hours under one another, as
+wind every 3 hours; a tap opens the day and jumps to it. Today and tomorrow stand open, the later
+days show their strongest wind and main direction until opened. An open day lists its hours under one another, as
 Windfinder does: a bar behind the row as long as the wind, in the scale's colour, and a line along
 its foot that runs on to the gust. On the row: time, direction, wind and gust, the TAF where it
 starts (dashed, a dashed line below while it holds), the gear that fits, the weather.
@@ -113,6 +126,13 @@ The chart draws every model's wind for today from 7 to 19, the station's measure
 30 days at this station; a point uses the ranking of a station within 5 km. The same places
 and errors stand on the model chips at the top of the page. How the ranking is
 made is in [Forecasts and models](forecasts.md#verification-and-ranking).
+
+## Without reception
+
+The app and the places opened last (their pages, and the cards of your spots) stay on the device.
+When the network fails, or takes longer than eight seconds, they show their last state with a line
+at the top that says from when; once the connection is back they load again. The wind map and the
+search need the network. Signing out removes what was kept.
 
 ## The wind map
 
@@ -155,7 +175,7 @@ With *reduce motion* set in the system, arrows that stand still take the particl
 
 ## Spots, gear and alarms
 
-Signed in (passkey, or e-mail and password) you can
+You can
 
 - **save a spot**: the star on a station or point page, with your own name, the wind
   directions that work there and the model its forecast opens with (*Starting model*: automatic,
@@ -163,8 +183,9 @@ Signed in (passkey, or e-mail and password) you can
   coming days as one band, in place of the two example stations it shows a first visit;
 - enter **your gear** under *My gear*: every kite, wing, sail and parawing with the wind range you
   ride it in, or a template per kind and level. The forecast then shows what fits each hour;
-- set an **alarm** per spot (the bell): from how much wind, optionally only when some of your gear
-  fits, told ahead from the forecast and/or when the station measures it. By push and e-mail.
+- signed in (passkey, or e-mail and password) set an **alarm** per spot (the bell): from how much
+  wind and up to which gusts, optionally only when some of your gear
+  fits, told up to three days ahead from the forecast and/or when the station measures it. By push and e-mail.
 
 On the account page you add a passkey on each device you sign in with, name it, and remove one
 you no longer use (a lost phone, a password manager given up); the last way into the account

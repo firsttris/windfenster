@@ -3,9 +3,11 @@
 mod common;
 
 use anyhow::Result;
-use axum::http::StatusCode;
+use axum::body::Body;
+use axum::http::{Request, StatusCode};
 use serde_json::{Value, json};
 use std::sync::atomic::Ordering;
+use tower::ServiceExt;
 
 use common::{app, get_json, get_json_from};
 
@@ -29,6 +31,21 @@ async fn health_and_models() -> Result<()> {
     assert_eq!(ids[0], "icon_d2");
     assert_eq!(ids.len(), 10);
     assert!(models[0].get("metaId").is_none());
+    Ok(())
+}
+
+#[tokio::test]
+async fn every_answer_says_what_a_page_may_do() -> Result<()> {
+    let (_dir, app, _) = app().await?;
+    for path in ["/", "/station/edsb", "/api/health", "/api/nothing"] {
+        let request = Request::get(path).body(Body::empty())?;
+        let h = app.clone().oneshot(request).await?.headers().clone();
+        let policy = h["content-security-policy"].to_str()?;
+        assert!(policy.starts_with("default-src 'self'; script-src 'self'"));
+        assert!(!policy.contains("script-src 'self' 'unsafe-inline'"));
+        assert_eq!(h["x-content-type-options"], "nosniff", "{path}");
+        assert_eq!(h["referrer-policy"], "strict-origin-when-cross-origin");
+    }
     Ok(())
 }
 

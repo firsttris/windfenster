@@ -7,19 +7,17 @@ import { type FormEvent, useState } from 'react';
 import type { Alarm } from '@/bindings/Alarm';
 import type { AlarmSettings } from '@/bindings/AlarmSettings';
 import type { Favorite } from '@/bindings/Favorite';
-import { clientPrefs, newAlarm } from '@/lib/alarm';
+import { clientPrefs, limitKn, limitText, newAlarm } from '@/lib/alarm';
 import { alarmsQuery, meQuery, pushInfoQuery, send } from '@/lib/api';
 import { describeError } from '@/lib/i18n';
 import { useUnit } from '@/lib/prefs';
-import { KMH_PER_KN, MS_PER_KN, UNIT_LABEL } from '@/lib/units';
+import { UNIT_LABEL } from '@/lib/units';
 import { useGear } from '@/lib/use-gear';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages';
 import { Button } from '@/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/dialog';
 import { PushDevice } from './push-device';
-
-const PER_KN = { kn: 1, ms: MS_PER_KN, kmh: KMH_PER_KN } as const;
 
 /** The bell; `compact` as an icon only, for the spot cards. */
 export function AlarmButton({ favorite, compact = false }: { favorite: Favorite; compact?: boolean }) {
@@ -62,7 +60,8 @@ function AlarmDialog({ favorite, alarm, onClose }: { favorite: Favorite; alarm: 
   const [unit] = useUnit();
   const station = favorite.slug !== null;
   const [s, setS] = useState<AlarmSettings>(() => alarm?.settings ?? newAlarm(gear, station));
-  const [wind, setWind] = useState(() => round(s.minKn * PER_KN[unit]));
+  const [wind, setWind] = useState(() => limitText(s.minKn, unit));
+  const [gust, setGust] = useState(() => limitText(s.maxGustKn, unit));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<AlarmSettings>) => setS((x) => ({ ...x, ...patch }));
@@ -83,9 +82,17 @@ function AlarmDialog({ favorite, alarm, onClose }: { favorite: Favorite; alarm: 
   };
   const save = (e: FormEvent) => {
     e.preventDefault();
+    const minKn = limitKn(wind, unit, s.minKn);
+    const maxGustKn = limitKn(gust, unit, s.maxGustKn);
+    // JSON has no NaN: it would arrive as "any gust"
+    if (minKn === null || Number.isNaN(minKn) || Number.isNaN(maxGustKn)) {
+      setError(m.error_invalidAlarm());
+      return;
+    }
     const settings: AlarmSettings = {
       ...s,
-      minKn: Number(wind.replace(',', '.')) / PER_KN[unit],
+      minKn,
+      maxGustKn,
       gear: s.gear && gear.length > 0,
       live: s.live && station,
       email: s.email && mailReady,
@@ -114,18 +121,14 @@ function AlarmDialog({ favorite, alarm, onClose }: { favorite: Favorite; alarm: 
             </DialogTitle>
             <DialogDescription className="m-0 text-muted-foreground text-sm">{m.alarm_lead()}</DialogDescription>
           </div>
-          <label className="flex items-center justify-between gap-3 font-medium text-sm">
-            {m.alarm_from()}
-            <span className="flex items-center gap-2 font-normal">
-              <input
-                inputMode="decimal"
-                value={wind}
-                onChange={(e) => setWind(e.target.value)}
-                className="h-10 w-20 rounded-md border bg-background px-3 text-right text-base outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-              />
-              <span className="w-10 text-muted-foreground">{UNIT_LABEL[unit]}</span>
-            </span>
-          </label>
+          <WindField label={m.alarm_from()} value={wind} onChange={setWind} unit={UNIT_LABEL[unit]} />
+          <WindField
+            label={m.alarm_maxGust()}
+            value={gust}
+            onChange={setGust}
+            unit={UNIT_LABEL[unit]}
+            placeholder={m.alarm_anyGust()}
+          />
           {gear.length > 0 && (
             <Check
               checked={s.gear}
@@ -142,6 +145,20 @@ function AlarmDialog({ favorite, alarm, onClose }: { favorite: Favorite; alarm: 
               label={m.alarm_forecast()}
               hint={m.alarm_forecastHint()}
             />
+            {s.forecast && (
+              <label className="ml-6 flex items-center justify-between gap-3 text-sm">
+                {m.alarm_ahead()}
+                <select
+                  value={s.aheadDays}
+                  onChange={(e) => set({ aheadDays: Number(e.target.value) })}
+                  className="h-10 rounded-md border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                >
+                  <option value={1}>{m.alarm_ahead1()}</option>
+                  <option value={2}>{m.alarm_ahead2()}</option>
+                  <option value={3}>{m.alarm_ahead3()}</option>
+                </select>
+              </label>
+            )}
             {station && (
               <Check
                 checked={s.live}
@@ -197,6 +214,30 @@ function AlarmDialog({ favorite, alarm, onClose }: { favorite: Favorite; alarm: 
   );
 }
 
+function WindField(p: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  unit: string;
+  placeholder?: string;
+}) {
+  return (
+    <label className="flex items-center justify-between gap-3 font-medium text-sm">
+      {p.label}
+      <span className="flex items-center gap-2 font-normal">
+        <input
+          inputMode="decimal"
+          value={p.value}
+          placeholder={p.placeholder}
+          onChange={(e) => p.onChange(e.target.value)}
+          className="h-10 w-20 rounded-md border bg-background px-3 text-right text-base outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+        />
+        <span className="w-10 text-muted-foreground">{p.unit}</span>
+      </span>
+    </label>
+  );
+}
+
 function Check({
   checked,
   onChange,
@@ -225,9 +266,4 @@ function Check({
       </span>
     </label>
   );
-}
-
-/** A wind as typed: whole knots and km/h, m/s to one place */
-function round(v: number): string {
-  return String(Math.round(v * 10) / 10);
 }

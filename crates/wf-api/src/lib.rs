@@ -14,8 +14,10 @@ pub mod live;
 pub mod map;
 mod map_piece;
 mod meta;
+pub mod outlook;
 pub mod ranking;
 pub mod search;
+mod security;
 pub mod site;
 mod spa;
 pub mod stats;
@@ -272,6 +274,7 @@ pub fn router(state: AppState) -> Router {
         .route("/map/stations", get(map::stations))
         .route("/map/gauges", get(map::gauges))
         .route("/map/series", get(map::series))
+        .route("/outlook", get(outlook::outlook))
         .route("/map/basemap.pmtiles", get(map::basemap))
         .route("/map/terrain.pmtiles", get(map::terrain))
         .route("/map/basemap/{z}/{x}/{y}", get(map::basemap_tile))
@@ -336,6 +339,7 @@ pub fn router(state: AppState) -> Router {
                         .and(NotForContentType::const_new(map::MVT)),
                 ),
         )
+        .layer(axum::middleware::map_response(security::headers))
 }
 
 /// `GET /api/health`: the server is up and the database answers.

@@ -34,6 +34,21 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+function remove(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    memory.delete(key);
+  }
+  for (const l of listeners) l();
+}
+
+/** A preference outside of a component, as it is stored right now */
+export const pref = {
+  get: read,
+  set: (key: string, v: string | null) => (v === null ? remove(key) : write(key, v)),
+};
+
 /** A preference kept as text in this browser; null removes it. */
 export function usePref(key: string): [string | null, (v: string | null) => void] {
   const value = useSyncExternalStore(
@@ -41,21 +56,7 @@ export function usePref(key: string): [string | null, (v: string | null) => void
     () => read(key),
     () => null,
   );
-  return [
-    value,
-    (v) => {
-      if (v === null) {
-        try {
-          localStorage.removeItem(key);
-        } catch {
-          memory.delete(key);
-        }
-        for (const l of listeners) l();
-      } else {
-        write(key, v);
-      }
-    },
-  ];
+  return [value, (v) => pref.set(key, v)];
 }
 
 const UNIT_KEY = 'wf.unit';

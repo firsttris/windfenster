@@ -35,6 +35,16 @@ test('the map offers and draws all three models', async ({ page }) => {
   expect(piece).toMatch(/\/0_40_20_60\.png$/);
 });
 
+test('the header fits a phone on the map', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/map');
+  const signIn = page.getByRole('banner').getByRole('link', { name: 'Anmelden' });
+  await expect(signIn).toBeVisible();
+  const box = await signIn.boundingBox();
+  // 16 px from the edge, in line with the map's pills
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(374);
+});
+
 test("a spot's hours are the ones the API has for it", async ({ page, request }) => {
   await page.goto(EDSB);
   const card = page.getByRole('region', { name: 'Karlsruhe Baden-Baden Airport' });
@@ -149,7 +159,10 @@ test('the map fills the window under a floating header; pills, spot and timeline
   await page.keyboard.press('ArrowRight');
   await expect(slider).not.toHaveValue(before);
   await page.getByRole('button', { name: 'Jetzt' }).click();
-  await expect(slider).toHaveValue(before);
+  // The full hour next to now: at half past, another one than at the start of the test
+  await expect
+    .poll(async () => Math.abs(Number(await slider.inputValue()) - Date.now() / 1000))
+    .toBeLessThanOrEqual(1800 + 60);
   // A place picked on the map shows its card under the pills
   await texture(page, 'icon_global');
   const now = await map.boundingBox();

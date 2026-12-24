@@ -57,10 +57,10 @@ on desktop and phone, installable as an app.
 
 - **Know which model to trust**: every model is checked against the station's measurements every
   hour; the page opens with the one that was closest there in the last 30 days
-- **Forecast, measured and TAF in one table**: see at a glance whether today's forecast is holding,
-  hour by hour
+- **Forecast and TAF hour by hour, what was measured right with them**: see at a glance whether
+  today's forecast is holding
 - **A wind map that is fine where it matters**: ICON-D2 at 2.2 km blended into ICON global and ECMWF
-  without an edge, worldwide, ten days ahead
+  without an edge, worldwide, five days ahead
 - **"It works from 2 to 5 pm"**: your spot's wind directions and your kites and wings turn the
   forecast into a window, with a push or e-mail when it comes
 
@@ -70,20 +70,20 @@ In short per area; the details are on the linked page of the [documentation](htt
 
 | Area | What Windfenster does |
 |---|---|
-| 🌬️ [Station and point pages](https://firsttris.github.io/windfenster/user-guide.html#station-and-point-pages) | Every METAR airport in the world and every DWD wind station, plus any point by map click or [search](https://firsttris.github.io/windfenster/user-guide.html#finding-a-place); the ten days as three-hourly wind bars with gusts, main direction and the models' agreement; day cards hour by hour |
+| 🌬️ [Station and point pages](https://firsttris.github.io/windfenster/user-guide.html#station-and-point-pages) | Every METAR airport in the world and every DWD wind station, plus any point by map click or [search](https://firsttris.github.io/windfenster/user-guide.html#finding-a-place); first of all when it blows in the next three days; the stations [near you](https://firsttris.github.io/windfenster/user-guide.html#finding-a-place); the ten days as three-hourly wind bars with gusts, main direction and the models' agreement; day cards hour by hour |
 | 🧮 [Forecasts and models](https://firsttris.github.io/windfenster/forecasts.html) | Ten models (ICON-D2, ICON-CH1, ICON-CH2, ICON-2I, AROME, HARMONIE, ICON-EU, ECMWF, UKMO, GFS) and the [Windfenster mix](https://firsttris.github.io/windfenster/forecasts.html#the-windfenster-mix), weighted by how well each model hit at the station |
 | 🎯 [Verification and ranking](https://firsttris.github.io/windfenster/forecasts.html#verification-and-ranking) | Model ranking per station ("Who hits here?") and automatic model choice from 30 days of verification |
 | 📈 [Measurements](https://firsttris.github.io/windfenster/measurements.html) | Live wind every 10 minutes, the raw METAR translated, the [TAF in plain words](https://firsttris.github.io/windfenster/measurements.html#taf), the last ten days and [ten years of wind statistics](https://firsttris.github.io/windfenster/measurements.html#wind-statistics) per month (wind rose, windy days) |
 | 🌊 [Water gauges](https://firsttris.github.io/windfenster/measurements.html#water-gauges-pegelonline) | Water levels from PEGELONLINE and the estimated current on the Rhine |
 | 🗺️ [Wind map](https://firsttris.github.io/windfenster/wind-map.html) | Three models at once, the finest on top, blended without seams; WebGL particles that move with the map; wind or gusts in the Windfinder scale; stations with their live wind, timeline, shareable links |
 | 🧭 [Basemap and relief](https://firsttris.github.io/windfenster/basemap.html) | From OpenStreetMap and Mapterhorn, cut by the server itself: no map service, no key |
-| 🔔 [Spots, gear and alarms](https://firsttris.github.io/windfenster/accounts.html) | Saved spots with the wind directions that work there, your kites, wings and sails, [wind alarms](https://firsttris.github.io/windfenster/accounts.html#alarms) ahead from the forecast or live from the station, by Web Push and e-mail |
+| 🔔 [Spots, gear and alarms](https://firsttris.github.io/windfenster/accounts.html) | Saved spots with the wind directions that work there, your kites, wings and sails, both without an account too; [wind alarms](https://firsttris.github.io/windfenster/accounts.html#alarms) up to three days ahead from the forecast or live from the station, by Web Push and e-mail |
 | 🛠️ [Admin page](https://firsttris.github.io/windfenster/admin.html) | Background tasks, data sources, the Open-Meteo budget and disk on one page; models, refresh, basemap and limits without a restart; accounts and sign-up; database backup, log, legal notice |
 | 🔌 [API](https://firsttris.github.io/windfenster/api.html) | The JSON API the app itself uses |
 
 Also: [passkeys](https://firsttris.github.io/windfenster/accounts.html#signing-in) or e-mail and password,
 knots, m/s or km/h, German and English, light and dark, keyboard shortcuts on the map,
-station pages with meta tags for search engines, installable as an app;
+station pages with meta tags for search engines, installable as an app, the last state of the places you opened also without reception;
 every source with its licence in [Data sources](https://firsttris.github.io/windfenster/data-sources.html).
 
 ### Which model to trust at your spot

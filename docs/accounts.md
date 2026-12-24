@@ -4,8 +4,9 @@ description: Accounts with passkeys or e-mail and password, saved spots with the
 
 # Accounts, spots and alarms
 
-Forecasts, the map and every station work without an account. An account keeps your spots, your
-gear and your alarms.
+Forecasts, the map and every station work without an account. Spots and
+gear work without one too and stay in the browser; with an account they are on every device, and
+alarms can reach you. What the browser kept moves to the account at the sign-in.
 
 ## Signing in
 
@@ -32,10 +33,12 @@ out are deleted every hour.
 
 A spot is a saved station or point with your own name and, optionally, the **wind directions
 that work there** (a sector, clockwise from one compass point to another). Up to 100 per account.
+Without an account they stay in this browser (`localStorage`); at the sign-in those the account does
+not have yet go to it and leave the browser.
 The start page shows each spot at a glance, with nothing to set: the wind measured there now
-(stations), the coming days as one band in the wind scale's colours from the map's data (hours
-from directions that do not work there faded) and the strongest hour. The forecast's quick view
-marks the hours that work at the spot.
+(stations), the coming days as one band in the wind scale's colours (hours
+from directions that do not work there faded) and the strongest hour by daylight. The forecast's
+quick view marks the hours that work at the spot.
 
 ## My gear
 
@@ -48,12 +51,13 @@ account in the browser, and it moves to the account at the first sign-in.
 
 ## Alarms
 
-Each saved spot has a bell for its alarm: from how much mean wind, optionally only hours some
-piece of "Mein Material" fits, told ahead from the forecast (the best window of today and
-tomorrow, at least two hours in a row, from the spot's directions, in daylight; again when it
-moves by two hours or 4 kn, and when it falls through) and/or live when the station measures it
+Each saved spot has a bell for its alarm: from how much mean wind, up to which gusts (any, unless set), optionally only hours some
+piece of "Mein Material" fits, told ahead from the forecast (the best window of each day, today and
+tomorrow or up to three days ahead, at least two hours in a row, from the spot's directions, in daylight; again when it
+moves by two hours or 4 kn, and when it falls through, but past tomorrow only once, changes from the day before on; one that began before 7 is told at 7 if two
+hours of it are left) and/or live when the station measures it
 twice in a row (once a day); nothing goes out between 21 and 7 local time. The server checks
-every alarm every ten minutes against the wind map's fields and the latest measurements, and
+every alarm every ten minutes against the spot's forecast and the latest measurements, and
 sends push messages (Web Push with its own VAPID key, `vapid.pem` in the data directory, made on
 first start; keep it with the database, a new key makes every browser subscribe again) and
 e-mails when `WF_SMTP_URL` and `WF_MAIL_FROM` are set. Messages are written in the user's
@@ -66,10 +70,16 @@ Opera, Samsung Internet and Brave, Mozilla's for Firefox, Apple's for Safari, Mi
 Edge), follows no redirect and keeps at most ten browsers per account. Any other address is
 refused: otherwise a signed-in user could make the server post into the network it runs in.
 
+The start page and the alarms speak with the model the spot's page opens with: the spot's own
+starting model, else the mix or the station's best model, else the default order
+([Verification and ranking](forecasts.md#verification-and-ranking)). They read the forecasts
+already stored and never ask Open-Meteo: a spot nobody opened for a week gets no new runs, and its
+hours then come from the wind map's fields (ICON-D2, ICON global, ECMWF).
+
 ```mermaid
 flowchart LR
   T[every 10 minutes] --> C{each alarm}
-  C -->|ahead| F[forecast windows<br>from the map's fields:<br>today and tomorrow,<br>2+ hours, the spot's<br>directions, daylight]
+  C -->|ahead| F[forecast windows<br>from the spot's model:<br>today to 1–3 days ahead,<br>2+ hours, the spot's<br>directions, daylight]
   C -->|live| M[the station measured it<br>twice in a row]
   F & M --> Q{new, or moved by<br>2 h / 4 kn, or gone?<br>not 21–7 local}
   Q -->|yes| S[Web Push<br>and e-mail]

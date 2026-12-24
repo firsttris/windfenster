@@ -61,8 +61,10 @@ function LoginPage() {
   const passkeys = canUsePasskeys();
 
   const done = async (account: Account) => {
+    await forgetAccount(queryClient);
     queryClient.setQueryData(['me'], account);
-    forgetAccount(queryClient);
+    // Asked once more, for the service worker to keep it
+    void queryClient.invalidateQueries({ queryKey: ['me'] });
     await navigate({ to: redirect ?? '/' });
   };
 

@@ -28,8 +28,24 @@ async fn alarms_on_ones_own_favourites() -> Result<()> {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         got,
-        json!({"favoriteId": fav["id"], "settings": {"minKn": 14.0, "gear": false, "forecast": true, "live": true, "push": true, "email": false}})
+        json!({"favoriteId": fav["id"], "settings": {"minKn": 14.0, "gear": false, "forecast": true, "live": true, "push": true, "email": false,
+            // What an app from before these settings does not send
+            "maxGustKn": null, "aheadDays": 1}})
     );
+    let set = |gust: serde_json::Value, days: i64| {
+        let mut s = settings.clone();
+        s["maxGustKn"] = gust;
+        s["aheadDays"] = json!(days);
+        json!({"settings": s, "client": client})
+    };
+    let (_, got) = call(&app, "PUT", &path, Some(set(json!(28), 3)), true).await?;
+    assert_eq!(got["settings"]["maxGustKn"], 28.0);
+    assert_eq!(got["settings"]["aheadDays"], 3);
+    // Gusts below the wind asked for, too many days ahead
+    for bad in [set(json!(12), 1), set(json!(null), 4)] {
+        let (status, _) = call(&app, "PUT", &path, Some(bad), true).await?;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
     let (_, list) = call(&app, "GET", "/api/alarms", None, true).await?;
     assert_eq!(list.as_array().map(Vec::len), Some(1));
     let db = wf_core::db::connect(&dir.path().join("test.db")).await?;

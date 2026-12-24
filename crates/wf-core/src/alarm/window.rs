@@ -20,6 +20,8 @@ pub struct Hour {
     pub at: i64,
     /// kn
     pub wind: f64,
+    /// kn, where the source gives them
+    pub gust: Option<f64>,
     /// Where the wind comes from, degrees
     pub dir: f64,
 }
@@ -28,6 +30,8 @@ pub struct Hour {
 #[derive(Debug, Clone, Copy)]
 pub struct Rule<'a> {
     pub min_kn: f64,
+    /// The strongest gust that still counts, kn
+    pub max_gust_kn: Option<f64>,
     pub sector: Option<Sector>,
     /// The account's gear, when only hours some piece fits count
     pub gear: Option<&'a [GearItem]>,
@@ -36,11 +40,14 @@ pub struct Rule<'a> {
 }
 
 impl Rule<'_> {
-    pub fn counts(&self, at: i64, wind: f64, dir: f64) -> bool {
-        wind >= self.min_kn
-            && self.sector.is_none_or(|s| s.holds(dir))
-            && self.gear.is_none_or(|g| gear::best_for(g, wind).is_some())
-            && sun_up(self.lat, self.lon, at)
+    pub fn counts(&self, h: &Hour) -> bool {
+        h.wind >= self.min_kn
+            && !(self.max_gust_kn.zip(h.gust)).is_some_and(|(max, gust)| gust > max)
+            && self.sector.is_none_or(|s| s.holds(h.dir))
+            && self
+                .gear
+                .is_none_or(|g| gear::best_for(g, h.wind).is_some())
+            && sun_up(self.lat, self.lon, h.at)
     }
 }
 
@@ -55,18 +62,35 @@ pub struct Window {
     pub dir: f64,
 }
 
+/// How long hour `i` lasts: until the next one; the last as long as the one before.
+fn step(hours: &[Hour], i: usize) -> i64 {
+    match (hours.get(i + 1), i.checked_sub(1).map(|j| hours[j])) {
+        (Some(n), _) => (n.at - hours[i].at).min(MAX_STEP_S),
+        (None, Some(p)) => (hours[i].at - p.at).min(MAX_STEP_S),
+        (None, None) => 3_600,
+    }
+}
+
+/// The windows still to come, or running with at least `MIN_LEN_S` left from the present full hour
+/// (a step may be three hours long): a running one starts at the present step, so its peak is one
+/// still ahead.
+pub fn windows_from(hours: &[Hour], rule: &Rule, now: i64) -> Vec<Window> {
+    let present = (0..hours.len())
+        .find(|&i| hours[i].at + step(hours, i) > now)
+        .unwrap_or(hours.len());
+    let hour = now - now.rem_euclid(3_600);
+    let mut out = windows(&hours[present..], rule);
+    out.retain(|w| w.start > now || w.end - hour >= MIN_LEN_S);
+    out
+}
+
 /// The windows in the hours (ascending), at least `MIN_LEN_S` long.
 pub fn windows(hours: &[Hour], rule: &Rule) -> Vec<Window> {
     let mut out = Vec::new();
     let mut open: Option<Window> = None;
     for (i, h) in hours.iter().enumerate() {
-        // An hour lasts until the next one; the last as long as the one before.
-        let step = match (hours.get(i + 1), i.checked_sub(1).map(|j| hours[j])) {
-            (Some(n), _) => (n.at - h.at).min(MAX_STEP_S),
-            (None, Some(p)) => (h.at - p.at).min(MAX_STEP_S),
-            (None, None) => 3_600,
-        };
-        if !rule.counts(h.at, h.wind, h.dir) {
+        let step = step(hours, i);
+        if !rule.counts(h) {
             out.extend(open.take());
             continue;
         }
@@ -165,6 +189,7 @@ mod tests {
     fn rule() -> Rule<'static> {
         Rule {
             min_kn: 12.0,
+            max_gust_kn: None,
             sector: None,
             gear: None,
             lat: 48.78,
@@ -179,6 +204,7 @@ mod tests {
             .map(|(i, &wind)| Hour {
                 at: JUNE + (10 + i as i64) * H,
                 wind,
+                gust: Some(wind * 1.5),
                 dir: 240.0,
             })
             .collect()
@@ -232,6 +258,29 @@ mod tests {
     }
 
     #[test]
+    fn a_running_window_counts_from_the_present_hour() {
+        // 10–15 UTC, the peak at 10
+        let h = hours(&[22.0, 14.0, 15.0, 16.0, 14.0, 8.0]);
+        let at = |now: i64| windows_from(&h, &rule(), now);
+        assert_eq!(at(JUNE + 9 * H), windows(&h, &rule()));
+        // At 12:20 the hour from 12 still runs; what is ahead peaks at 13.
+        assert_eq!(
+            at(JUNE + 12 * H + 1_200),
+            [Window {
+                start: JUNE + 12 * H,
+                end: JUNE + 15 * H,
+                peak_kn: 16.0,
+                peak_at: JUNE + 13 * H,
+                dir: 240.0
+            }]
+        );
+        // One hour left is too short, and nothing is left past the last hour.
+        assert!(at(JUNE + 14 * H).is_empty());
+        assert!(at(JUNE + 40 * H).is_empty());
+        assert!(windows_from(&[], &rule(), JUNE).is_empty());
+    }
+
+    #[test]
     fn only_hours_the_gear_fits_when_asked() {
         let wing = [GearItem {
             kind: GearKind::Wing,
@@ -246,6 +295,21 @@ mod tests {
         // 13 kn is enough by the threshold but below the wing's range; 25 is above it.
         let w = windows(&hours(&[13.0, 15.0, 20.0, 25.0]), &r);
         assert_eq!((w[0].start, w[0].end), (JUNE + 11 * H, JUNE + 13 * H));
+    }
+
+    #[test]
+    fn hours_too_gusty_do_not_count() {
+        // Gusts of 21, 24, 31.5 and 21 kn
+        let h = hours(&[14.0, 16.0, 21.0, 14.0]);
+        let calm = Rule {
+            max_gust_kn: Some(24.0),
+            ..rule()
+        };
+        let w = windows(&h, &calm);
+        assert_eq!((w.len(), w[0].end), (1, JUNE + 12 * H));
+        // A source without gusts says nothing against the hour
+        let unknown: Vec<Hour> = h.iter().map(|h| Hour { gust: None, ..*h }).collect();
+        assert_eq!(windows(&unknown, &calm)[0].end, JUNE + 14 * H);
     }
 
     #[test]

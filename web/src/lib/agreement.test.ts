@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Forecast } from '@/bindings/Forecast';
 import type { ModelSeries } from '@/bindings/ModelSeries';
-import { bestTime, dayAgreement, levelOf, spreadAt, stripTop } from './agreement';
+import { bestTime, dayAgreement, levelOf, spreadAt, stripTop, withoutLoner } from './agreement';
 
 const MIDNIGHT = 1_791_669_600; // 2026-10-11 00:00 in Berlin
 const H = 3600;
@@ -39,6 +39,15 @@ describe('agreement', () => {
     const f = fc([series('mix', () => 30), series('a', () => 10), series('b', () => 16)]);
     expect(spreadAt(f, MIDNIGHT + 5 * H)).toMatchObject({ spread: 6, level: 'medium' });
     expect(spreadAt(fc([series('a', () => 10)]), MIDNIGHT)).toBeNull();
+  });
+
+  it('lets no single model of many break the agreement', () => {
+    expect(withoutLoner([12, 30, 13, 11, 14])).toEqual([11, 12, 13, 14]);
+    expect(withoutLoner([2, 13, 12, 14, 15, 13])).toEqual([12, 13, 13, 14, 15]);
+    // Of four, two against two is no loner
+    expect(withoutLoner([12, 30, 13, 11])).toEqual([11, 12, 13, 30]);
+    const f = fc([12, 30, 13, 11, 14].map((kn, i) => series(`m${i}`, () => kn)));
+    expect(spreadAt(f, MIDNIGHT)).toMatchObject({ spread: 3, low: 11, high: 14, level: 'high' });
   });
 
   it('looks at the windiest daytime hour ahead', () => {

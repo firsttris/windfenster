@@ -1,6 +1,7 @@
 /**
  * Do the models agree? The spread (highest minus lowest mean wind) of the models at one time:
- * up to 4 kn high, up to 8 kn medium, above that low.
+ * up to 4 kn high, up to 8 kn medium, above that low. With five models or more the one farthest
+ * from the middle is left out: one that stands alone does not make the others disagree.
  */
 import type { Forecast } from '@/bindings/Forecast';
 import { localClock, MIX } from './forecast';
@@ -13,7 +14,22 @@ export interface Spread {
   level: Agreement;
   /** kn */
   spread: number;
+  /** The lowest and highest wind it is taken from, kn */
+  low: number;
+  high: number;
   values: { model: string; wind: number }[];
+}
+
+/** From how many models on one alone does not count */
+const MANY = 5;
+
+/** The winds the spread is taken from, ascending: with many, without the one farthest from the median. */
+export function withoutLoner(winds: readonly number[]): number[] {
+  const sorted = [...winds].sort((a, b) => a - b);
+  if (sorted.length < MANY) return sorted;
+  const half = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
+  return median - sorted[0] > sorted[sorted.length - 1] - median ? sorted.slice(1) : sorted.slice(0, -1);
 }
 
 export function levelOf(spread: number): Agreement {
@@ -31,9 +47,10 @@ export function spreadAt(fc: Forecast, time: number): Spread | null {
       return wind == null ? [] : [{ model: s.model, wind }];
     });
   if (values.length < 2) return null;
-  const winds = values.map((v) => v.wind);
-  const spread = Math.round(Math.max(...winds) - Math.min(...winds));
-  return { time, level: levelOf(spread), spread, values };
+  const winds = withoutLoner(values.map((v) => v.wind));
+  const [low, high] = [winds[0], winds[winds.length - 1]];
+  const spread = Math.round(high - low);
+  return { time, level: levelOf(spread), spread, low, high, values };
 }
 
 /** The best time ahead: the windiest daytime hour (7–19 local) of the next 48 hours by the

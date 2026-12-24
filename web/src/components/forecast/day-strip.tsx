@@ -9,8 +9,21 @@ import { windBand } from '@/ui/wind-scale';
 /** The bars' full height in pixels, reached at 30 kn */
 const BAR = 30;
 
-export function DayStrip({ days, today, className }: { days: Day[]; today: string; className?: string }) {
-  const go = (date: string) => document.getElementById(`day-${date}`)?.scrollIntoView({ behavior: 'smooth' });
+export function DayStrip({
+  days,
+  today,
+  onOpen,
+  className,
+}: {
+  days: Day[];
+  today: string;
+  onOpen: (date: string) => void;
+  className?: string;
+}) {
+  const go = (date: string) => {
+    onOpen(date);
+    document.getElementById(`day-${date}`)?.scrollIntoView({ behavior: 'smooth' });
+  };
   return (
     <nav aria-label={m.strip_label()} className={cn('flex gap-px rounded-xl border bg-card p-[3px]', className)}>
       {days.map((d) => (

@@ -67,7 +67,9 @@ one.
 
 The **quick view** takes the same days every 3 hours: the bars, the main direction over the
 daytime (the mean of the wind vectors, so a strong hour counts more than a calm one and north
-stays north across 360°), and the strongest daytime wind.
+stays north across 360°), and the strongest daytime wind. Daytime is
+while the sun is up at the place (`web/src/lib/sun.ts`, the formula the alarms use); where it does
+not rise, the whole day counts.
 
 ## Verification and ranking
 
@@ -93,7 +95,11 @@ flowchart LR
   E --> W[mix weights<br>1/MAE²]
 ```
 
-- **Who hits here?**: the mean absolute error of the first day ahead over the last 30 days. A
+- **Who hits here?**: the mean absolute error of the first day ahead over the last 30 days. The
+  models with 14 days or more are compared **on the days they all have** (when those are 14 or
+  more), so nobody comes first for having missed a stormy week. Under each entry stands which way
+  it errs (from 1 kn on average) and how it does with 14 kn or more: the share of those hours it
+  had forecast, and the share of its forecasts that were a false alarm (from ten such hours). A
   point takes the ranking of a station at most 5 km away. The model chips at the top of the page
   carry each model's place and error; once a model has 14 days, the chips of its group (regional,
   global with the mix) follow the ranking instead of the fixed order.
@@ -107,13 +113,18 @@ flowchart LR
 ## The Windfenster mix
 
 Per hour the weighted mean of every model with a value there, each weighted by **1/MAE²** of that
-model at the station for that lead time (all alike before 14 days); the direction is that of the
+model at the station for that lead time (all alike before 14 days). First each model is
+**corrected** by its mean error there: one that says 2 kn too much on average at this station counts
+with 2 kn less, wind and gusts alike, once it has 14 days for that lead time. Only the mix is
+corrected; the models themselves are shown as they are. The direction is that of the
 mean wind vector. The mix is computed when a page is served and verified like a model, as it stood
 each time new runs came in. It opens the page only where it beat the best single model.
 
 ## Do the models agree?
 
-The **spread** (highest minus lowest mean wind) of the models at the windiest daytime hour:
+The **spread** (highest minus lowest mean wind) of the models at the windiest daytime hour.
+With five models or more the one farthest from the middle is left out, so that a single model that
+stands alone does not make the others "disagree"; the strip still shows it.
 
 | Spread | Agreement |
 |---|---|

@@ -10,6 +10,9 @@ pub use places::{PlaceInfo, hot_places, place_info, purge, set_place_info, touch
 pub use runs::{Run, add_run, complete_run, confirm_run, latest_run};
 pub use stored::{StoredSeries, latest_series, series_between, series_state, store_series};
 
+/// The ten days the forecast table shows, and what is asked for a place.
+pub const FORECAST_DAYS: u32 = 10;
+
 /// Loading stored series failed: the database, or a blob that does not decode.
 #[derive(Debug, thiserror::Error)]
 pub enum LoadError {

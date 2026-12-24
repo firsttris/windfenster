@@ -22,7 +22,7 @@ it runs as one Docker container on your own server.
   every model is checked against the station's measurements every hour; the page opens with the
   one that was closest there in the last 30 days.
 - **[Wind map](wind-map.md)**: ICON-D2 (2.2 km), ICON global (13 km) and ECMWF
-  (25 km) as one seamless colour field with particles, worldwide, ten days ahead.
+  (25 km) as one seamless colour field with particles, worldwide, five days ahead.
 - **[Measured and TAF](measurements.md)**: every METAR airport in the world
   and the DWD's 10-minute stations, with the airport forecast (TAF) in plain words.
 - **[Water levels](measurements.md#water-gauges-pegelonline)**: PEGELONLINE gauges

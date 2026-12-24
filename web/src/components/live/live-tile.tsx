@@ -5,9 +5,9 @@ import type { Observation } from '@/bindings/Observation';
 import type { Sector } from '@/bindings/Sector';
 import type { Station } from '@/bindings/Station';
 import type { Taf } from '@/bindings/Taf';
-import { favoritesQuery, liveQuery, meQuery } from '@/lib/api';
+import { liveQuery } from '@/lib/api';
 import { variation } from '@/lib/compass-rose';
-import { findFavorite, inSector } from '@/lib/favorites';
+import { type FavoriteTarget, findFavorite, inSector } from '@/lib/favorites';
 import { ago, clock, compass } from '@/lib/format';
 import { decodeMetar } from '@/lib/metar';
 import { type Context, describe, summary } from '@/lib/metar-text';
@@ -16,6 +16,7 @@ import { useUnit } from '@/lib/prefs';
 import { groupWhat, groupWhen, prevailingBefore } from '@/lib/taf-text';
 import { formatWind, UNIT_LABEL } from '@/lib/units';
 import { useNow } from '@/lib/use-now';
+import { useSpots } from '@/lib/use-spots';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages';
 import { Card, CardHeader, CardMeta, CardTitle } from '@/ui/card';
@@ -23,12 +24,23 @@ import { WindArrow } from '@/ui/wind-arrow';
 import { WindCompass } from '@/ui/wind-compass';
 
 /** What the station measures now: wind, direction, gusts, and for METARs the report in words. */
-export function LiveTile({ station, timeZone }: { station: Station; timeZone: string }) {
+export function LiveTile({
+  station,
+  timeZone,
+  from,
+  spot = { slug: station.slug },
+}: {
+  station: Station;
+  timeZone: string;
+  /** At a point: which station measured, and how far away */
+  from?: string;
+  /** The place whose working directions count, the station itself unless it is a point's */
+  spot?: FavoriteTarget;
+}) {
   const q = useQuery(liveQuery(station.slug));
-  const me = useQuery(meQuery);
-  const favorites = useQuery({ ...favoritesQuery, enabled: Boolean(me.data) });
-  // The directions that work, where the station is a saved spot
-  const sector = (favorites.data && findFavorite(favorites.data, { slug: station.slug })?.sector) ?? null;
+  const { spots } = useSpots();
+  // The directions that work, where the place is a saved spot
+  const sector = findFavorite(spots, spot)?.sector ?? null;
   const now = useNow();
   const obs = q.data ? latest(q.data.observations) : null;
   const taf = q.data?.taf ? <TafBlock taf={q.data.taf} timeZone={timeZone} now={now} /> : null;
@@ -52,6 +64,7 @@ export function LiveTile({ station, timeZone }: { station: Station; timeZone: st
           </CardMeta>
         )}
       </CardHeader>
+      {from && <p className="m-0 text-muted-foreground text-sm">{from}</p>}
       {q.isPending ? (
         <div className="h-[76px] animate-pulse rounded-lg bg-muted" />
       ) : obs ? (

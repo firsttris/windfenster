@@ -30,8 +30,7 @@ pub const HOURLY: [&str; 6] = [
     "cloud_cover",
 ];
 
-/// Days requested: the table shows ten.
-pub const FORECAST_DAYS: u32 = 10;
+pub use wf_core::forecast::FORECAST_DAYS;
 
 /// Default daily budget of the free API, a little under its limit of 10,000 calls.
 pub const FREE_DAILY_BUDGET: u32 = 9_000;

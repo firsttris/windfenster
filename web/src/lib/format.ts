@@ -45,6 +45,25 @@ export function clock(unix: number, timeZone: string): string {
   }).format(new Date(unix * 1000));
 }
 
+/** "Heute", "Morgen" or the weekday of a Unix time in a time zone. */
+export function dayWord(unix: number, now: number, timeZone: string): string {
+  const date = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(t * 1000));
+  const days = (Date.parse(date(unix)) - Date.parse(date(now))) / 86_400_000;
+  return days === 0 ? m.day_today() : days === 1 ? m.day_tomorrow() : weekday(date(unix), 'long');
+}
+
+/** Day and time in the viewer's own time zone, e.g. "Do., 24. Dez., 14:50". */
+export function stamp(unix: number): string {
+  return new Intl.DateTimeFormat(intlLocale(), {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(unix * 1000));
+}
+
 export function formatNumber(n: number, digits = 0): string {
   return new Intl.NumberFormat(intlLocale(), {
     minimumFractionDigits: digits,

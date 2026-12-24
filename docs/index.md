@@ -93,7 +93,7 @@ the models by it.
 
 ## Fine where it matters, worldwide
 
-ICON-D2 at 2.2 km blended into ICON global and ECMWF without an edge, ten days ahead. WebGL
+ICON-D2 at 2.2 km blended into ICON global and ECMWF without an edge, five days ahead. WebGL
 particles that move with the map, wind or gusts in the Windfinder scale, and the stations with
 their live wind.
 

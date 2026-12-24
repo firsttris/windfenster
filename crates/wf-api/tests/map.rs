@@ -192,6 +192,9 @@ async fn textures_are_served_and_cached_for_good() -> Result<()> {
         assert_eq!(status, StatusCode::NOT_FOUND, "{uri}");
     }
     // A font range the app does not ship is a 404 for MapLibre, not the app's page.
+    // Neither a font range nor a chunk of another build is answered with a page of the app
+    let (status, _, _) = get(&app, "/assets/station-old.js").await?;
+    assert_eq!(status, StatusCode::NOT_FOUND);
     let (status, _, _) = get(&app, "/glyphs/Noto%20Sans%20Regular/65024-65279.pbf").await?;
     assert_eq!(status, StatusCode::NOT_FOUND);
     Ok(())
@@ -301,6 +304,15 @@ async fn series_reads_a_place_over_the_hours() -> Result<()> {
     assert!((point["wind"].as_f64().unwrap() - 5.0 / 0.514_444).abs() < 0.15);
     assert!((point["dir"].as_f64().unwrap() - 270.0).abs() < 1.0);
     assert_eq!(point["gust"], Value::Null);
+    // A spot there nobody opened: its hours come from the map
+    let (status, _, body) = get(&app, "/api/outlook?lat=50&lon=10").await?;
+    assert_eq!(status, StatusCode::OK);
+    let hours: Value = serde_json::from_slice(&body)?;
+    assert_eq!(hours[0]["model"], "icon_d2");
+    assert_eq!(hours[0]["validAt"], point["validAt"]);
+    assert_eq!(hours[0]["wind"], point["wind"]);
+    let (status, _, _) = get(&app, "/api/outlook?lat=95&lon=10").await?;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
     // Outside the texture: no hours
     let (_, _, body) = get(&app, "/api/map/series?lat=40&lon=10").await?;
     assert_eq!(

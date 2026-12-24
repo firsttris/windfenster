@@ -53,7 +53,7 @@ function Signed({ account }: { account: Account }) {
 
   const leave = async () => {
     queryClient.setQueryData(['me'], null);
-    forgetAccount(queryClient);
+    await forgetAccount(queryClient);
     await navigate({ to: '/' });
   };
 

@@ -3,6 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
 import { FavoriteButton } from '@/components/favorite';
 import { ForecastView } from '@/components/forecast/forecast-view';
+import { LiveTile } from '@/components/live/live-tile';
 import { MapLink } from '@/components/map-link';
 import { Failed, Loading, Page } from '@/components/page';
 import { WaterTile } from '@/components/water-tile';
@@ -32,6 +33,9 @@ export const Route = createFileRoute('/point')({
   },
   component: PointPage,
 });
+
+/** Farther away a station says little about the wind here */
+const LIVE_MAX_KM = 25;
 
 function PointPage() {
   const { lat, lon, name } = Route.useSearch();
@@ -70,6 +74,17 @@ function PointPage() {
       </section>
       <ForecastView
         fc={forecast}
+        tiles={
+          nearest &&
+          nearest.distanceKm <= LIVE_MAX_KM && (
+            <LiveTile
+              station={nearest.station}
+              timeZone={forecast.timezone ?? 'UTC'}
+              from={m.live_at({ name: nearest.station.name, distance: km(nearest.distanceKm) })}
+              spot={{ lat, lon }}
+            />
+          )
+        }
         // The gauge below the forecast: the wind comes first
         history={<WaterTile lat={lat} lon={lon} timeZone={forecast.timezone ?? 'UTC'} />}
         ranking={ranking}

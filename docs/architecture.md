@@ -44,7 +44,7 @@ flowchart LR
 | `wf-core` | The domain without input or output of its own: models, units, stations and places on the 0.01° grid, forecast series, measurements, the TAF's hourly series, gauges, verification and the mix, accounts, favourites, gear, alarm rules, the database queries. |
 | `wf-ingest` | Fetching: Open-Meteo forecasts and place search, station lists (OurAirports, aviationweather.gov, DWD), measurements (METAR, DWD 10-minute values), TAFs, PEGELONLINE, the archives for the wind statistics; and the **scheduler** that runs it all. |
 | `wf-map` | The wind map's data: GRIB2 from the DWD (ICON-D2, ICON global) and ECMWF decoded into PNG textures and raw texels, runs kept on disk; cutting the basemap and relief from Protomaps and Mapterhorn. |
-| `wf-alarm` | Alarms: forecast windows from the map's fields, live checks from the measurements, Web Push and e-mail. |
+| `wf-alarm` | Alarms: forecast windows from the spot's stored forecasts (else the map's fields), live checks from the measurements, Web Push and e-mail. |
 | `wf-api` | The HTTP side ([axum](https://github.com/tokio-rs/axum)): JSON API, response caches, the map's files and tiles, station pages with meta tags for search engines, the embedded SPA. |
 | `windfenster` | The binary: `serve`, `migrate`, `import-stations`, `probe`; reads the configuration and starts the loops. |
 
@@ -143,7 +143,24 @@ The app renders in the browser, but `/station/{slug}` is served by the server wi
 title, description, Open Graph tags and JSON-LD filled into `index.html` (`wf-api/src/meta.rs`),
 so a link preview and a search result show the station's name and region.
 
+## What a page may do
+
+Every answer carries a Content-Security-Policy and its companions
+(`crates/wf-api/src/security.rs`): only the build's own scripts run, nothing loads from another
+host, no other site can put the app into a frame, and no file's type is guessed. The one inline
+script, which sets the theme before the first paint, is let in by its hash; the build writes it
+(`web/scripts/script-hashes.mjs`). A proxy that adds scripts of its own to pages (Cloudflare's Web
+Analytics or Rocket Loader) has them blocked: turn that off there. HTTPS and `Strict-Transport-Security`
+are the proxy's.
+
 ## Caches
+
+In the browser the service worker (`web/public/sw.js`) keeps the built files (cache first, their
+names carry a hash) and the last answers for the places opened (network first, at most 80). An
+answer it kept carries `x-stored-at`, from which `web/src/lib/offline.ts` dates the line above the
+page; while one is on the screen the page asks again every 30 seconds. A write has the worker keep
+the changed list anew, and signing out drops everything of the account, also answers still on
+their way.
 
 The server keeps hot answers in memory ([moka](https://github.com/moka-rs/moka)): assembled
 forecasts per place, place search results, rankings, the map's pins and the pieces of ICON

@@ -306,7 +306,7 @@ pub async fn export(db: &SqlitePool, id: i64) -> sqlx::Result<Option<serde_json:
              'windFrom', f.wind_from, 'windTo', f.wind_to, 'createdAt', f.created_at, \
              'alarm', CASE WHEN a.favorite_id IS NULL THEN NULL ELSE json_object( \
                'minKn', a.min_kn, 'forecast', a.forecast, 'live', a.live, 'push', a.push, \
-               'email', a.email) END) \
+               'email', a.email, 'maxGustKn', a.max_gust_kn, 'aheadDays', a.ahead_days) END) \
              FROM favorite f LEFT JOIN alarm a ON a.favorite_id = f.id \
              WHERE f.account_id = ? ORDER BY f.position"
         ).await?,

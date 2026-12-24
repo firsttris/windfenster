@@ -1,10 +1,11 @@
-//! Alarms: every ten minutes each favourite with an alarm is checked against the wind map's
-//! forecast for the spot (ahead: a window today or tomorrow, a change of it, its end) and against
+//! Alarms: every ten minutes each favourite with an alarm is checked against the
+//! forecast its page shows (ahead: a window today or tomorrow, a change of it, its end) and against
 //! the station's latest measurements (live), and the account is told by push message and e-mail.
 //! Nothing is sent at night (21–7 local time); what waits is told in the morning if still true.
 
 mod check;
 pub mod mail;
+pub mod outlook;
 pub mod push;
 pub mod text;
 
@@ -14,6 +15,7 @@ use std::time::Duration;
 use serde::Serialize;
 use sqlx::SqlitePool;
 use wf_core::alarm::{self, Job};
+use wf_ingest::forecasts::Forecasts;
 use wf_map::service::MapData;
 
 pub use mail::Mail;
@@ -39,14 +41,18 @@ pub enum Error {
     Push(String),
     #[error("e-mail: {0}")]
     Mail(String),
+    #[error("forecast: {0:#}")]
+    Forecast(anyhow::Error),
     #[error("e-mail: the day's {0} mails are sent")]
     MailCap(u32),
 }
 
 pub struct Alarms {
     pub db: SqlitePool,
-    /// The forecast comes from the wind map's fields; without them only live alarms work.
+    /// Where a spot has no fresh forecast stored, its hours come from the wind map's fields.
     pub map: Option<Arc<MapData>>,
+    /// The forecasts stored for places, which come before the map's fields
+    pub forecasts: Option<Arc<Forecasts>>,
     pub push: Option<Push>,
     pub mail: Option<Mail>,
     /// For links in e-mails and push messages

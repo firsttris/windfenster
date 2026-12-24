@@ -1,10 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
 import { FavoriteList } from '@/components/favorite-list';
+import { NearMe } from '@/components/near-me';
 import { Page } from '@/components/page';
 import { SearchButton } from '@/components/search';
-import { favoritesQuery, meQuery } from '@/lib/api';
+import { useSpots } from '@/lib/use-spots';
 import { useTitle } from '@/lib/use-title';
 import { m } from '@/paraglide/messages';
 import { WIND_SCALE } from '@/ui/wind-scale';
@@ -22,9 +22,7 @@ const EXAMPLES = [
 
 function Home() {
   useTitle(m.title_home());
-  const me = useQuery(meQuery);
-  const favorites = useQuery({ ...favoritesQuery, enabled: Boolean(me.data) });
-  const ownSpots = Boolean(me.data && favorites.data?.length);
+  const { spots, ready } = useSpots();
   return (
     <Page>
       <section className="flex flex-col gap-5 py-6 sm:py-12">
@@ -36,9 +34,10 @@ function Home() {
         <h1 className="m-0 font-bold text-5xl leading-none tracking-[-0.05em] sm:text-7xl">{m.home_title()}</h1>
         <p className="m-0 max-w-2xl text-lg text-subtle leading-relaxed">{m.home_lead()}</p>
         <SearchButton large className="max-w-2xl" />
+        <NearMe />
       </section>
       <FavoriteList />
-      {!ownSpots && <Examples />}
+      {ready && spots.length === 0 && <Examples />}
     </Page>
   );
 }

@@ -1,17 +1,18 @@
-/** Keep a station or a point as a favourite: a star on its page; signed out it leads to the
- * sign-in and back. A new favourite opens its settings: an own name, the wind directions that
+/** Keep a station or a point as a favourite: a star on its page, with or without an
+ * account (lib/use-spots.ts). A new favourite opens its settings: an own name, the wind directions that
  * work there and the model its forecast opens with; a saved spot gets a bell for its alarm. */
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useRouterState } from '@tanstack/react-router';
-import { Star } from 'lucide-react';
+import { Bell, Star } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import type { Favorite } from '@/bindings/Favorite';
 import type { Sector } from '@/bindings/Sector';
-import { favoritesQuery, meQuery, modelsQuery, send } from '@/lib/api';
+import { modelsQuery } from '@/lib/api';
 import { COMPASS_DEGREES, type FavoriteTarget, findFavorite } from '@/lib/favorites';
 import { MIX } from '@/lib/forecast';
 import { compass } from '@/lib/format';
 import { describeError } from '@/lib/i18n';
+import { useSpots } from '@/lib/use-spots';
 import { m } from '@/paraglide/messages';
 import { Button } from '@/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/dialog';
@@ -27,32 +28,15 @@ interface Props {
 }
 
 export function FavoriteButton({ target, lat, lon, name }: Props) {
-  const me = useQuery(meQuery);
-  const favorites = useQuery({ ...favoritesQuery, enabled: Boolean(me.data) });
-  const queryClient = useQueryClient();
-  const here = useRouterState({ select: (s) => s.location.href });
+  const { spots, ready, account, add: addSpot } = useSpots();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const fav = favorites.data && findFavorite(favorites.data, target);
-
-  if (me.isPending) return null;
-  if (!me.data) {
-    return (
-      <Button variant="outline" asChild>
-        <Link to="/login" search={{ redirect: here }}>
-          <Star aria-hidden="true" />
-          {m.favorite_add()}
-        </Link>
-      </Button>
-    );
-  }
+  const fav = findFavorite(spots, target);
 
   const add = async () => {
     setBusy(true);
     try {
-      const body = { slug: 'slug' in target ? target.slug : null, lat, lon, name, sector: null, model: null };
-      const added = await send<Favorite>('POST', '/favorites', body);
-      queryClient.setQueryData<Favorite[]>(['favorites'], (l) => [...(l ?? []), added]);
+      await addSpot({ slug: 'slug' in target ? target.slug : null, lat, lon, name, sector: null, model: null });
       setOpen(true);
     } finally {
       setBusy(false);
@@ -63,16 +47,30 @@ export function FavoriteButton({ target, lat, lon, name }: Props) {
     <>
       <Button
         variant={fav ? 'secondary' : 'outline'}
-        disabled={busy || favorites.isPending}
+        disabled={busy || !ready}
         aria-pressed={Boolean(fav)}
         onClick={() => (fav ? setOpen(true) : void add())}
       >
         <Star aria-hidden="true" className={fav ? 'fill-current text-amber-500' : undefined} />
         {fav ? m.favorite_saved() : m.favorite_add()}
       </Button>
-      {fav && <AlarmButton favorite={fav} />}
+      {fav && (account ? <AlarmButton favorite={fav} /> : <AlarmSignIn />)}
       {fav && <FavoriteDialog favorite={fav} open={open} onOpenChange={setOpen} />}
     </>
+  );
+}
+
+/** Messages need someone to go to: the bell of a spot kept in this browser leads to the sign-in,
+ * which takes the spot along. */
+function AlarmSignIn() {
+  const here = useRouterState({ select: (s) => s.location.href });
+  return (
+    <Button variant="outline" asChild>
+      <Link to="/login" search={{ redirect: here }} title={m.alarm_signIn()}>
+        <Bell aria-hidden="true" />
+        {m.alarm_add()}
+      </Link>
+    </Button>
   );
 }
 
@@ -89,7 +87,7 @@ export function FavoriteDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const queryClient = useQueryClient();
+  const { account, change, remove: removeSpot } = useSpots();
   const [name, setName] = useState(favorite.name);
   const [sector, setSector] = useState<Sector | null>(favorite.sector);
   const [model, setModel] = useState<string | null>(favorite.model);
@@ -112,16 +110,9 @@ export function FavoriteDialog({
   };
   const save = (e: FormEvent) => {
     e.preventDefault();
-    void run(async () => {
-      const changed = await send<Favorite>('PUT', `/favorites/${favorite.id}`, { name, sector, model });
-      queryClient.setQueryData<Favorite[]>(['favorites'], (l) => l?.map((f) => (f.id === changed.id ? changed : f)));
-    });
+    void run(() => change(favorite.id, { name, sector, model }));
   };
-  const remove = () =>
-    run(async () => {
-      await send('DELETE', `/favorites/${favorite.id}`);
-      queryClient.setQueryData<Favorite[]>(['favorites'], (l) => l?.filter((f) => f.id !== favorite.id));
-    });
+  const remove = () => run(() => removeSpot(favorite.id));
   const pick = (end: 'from' | 'to', deg: number) =>
     setSector((s) => ({ ...(s ?? { from: 225, to: 315 }), [end]: deg }));
 
@@ -132,6 +123,7 @@ export function FavoriteDialog({
           <div className="flex flex-col gap-1">
             <DialogTitle className="m-0 font-bold text-xl tracking-[-0.03em]">{m.favorite_title()}</DialogTitle>
             <DialogDescription className="m-0 text-muted-foreground text-sm">{m.favorite_lead()}</DialogDescription>
+            {!account && <p className="m-0 text-muted-foreground text-sm">{m.favorite_local()}</p>}
           </div>
           <label className="flex flex-col gap-1.5 font-medium text-sm">
             {m.favorite_name()}

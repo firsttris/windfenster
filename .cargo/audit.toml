@@ -1,0 +1,12 @@
+# Advisories without a fix for us yet, each with where it comes in and why it can wait
+# (.github/workflows/audit.yml). Look again when web-push or webauthn-rs move.
+[advisories]
+ignore = [
+  # rsa, timing of private-key operations. Through web-push (superboring) and webauthn-rs
+  # (crypto-glue): Windfenster has no RSA key; it signs push messages with P-256, and passkeys
+  # only have public keys checked. No stable rsa with the fix.
+  "RUSTSEC-2023-0071",
+  # crypto-bigint 0.5, timing. Under the P-256 of web-push 0.11, which signs the push
+  # messages' token with the server's push key (vapid.pem); no newer web-push.
+  "RUSTSEC-2026-0387",
+]

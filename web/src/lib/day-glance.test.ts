@@ -12,6 +12,7 @@ const cell = (hour: number, wind: number | null, dir: number | null, gust: numbe
   rain: 0,
   cloud: 0,
   past: false,
+  night: hour < 7 || hour > 20,
 });
 
 describe('a day at a glance', () => {
@@ -42,6 +43,18 @@ describe('a day at a glance', () => {
       [23, true, 3],
     ]);
     expect(g.works).toBe(false);
+  });
+
+  it('takes the whole day where the sun does not rise', () => {
+    const cells = [cell(2, 20, 180), cell(11, 9, 30)].map((c) => ({ ...c, night: true }));
+    const g = dayGlance({ date: '2026-12-21', stage: 'threeHourly', source: 'ecmwf', cells }, spotWorks(null, []));
+    expect([g.max, g.works]).toEqual([20, false]);
+  });
+
+  it('names no strongest daytime wind where the model ends in the night', () => {
+    const cells = [cell(2, 25, 225), cell(5, null, null), cell(11, null, null)];
+    const g = dayGlance({ date: '2026-06-23', stage: 'threeHourly', source: 'icon_eu', cells });
+    expect([g.max, g.main]).toEqual([null, null]);
   });
 
   it('marks the hours that work at the spot: daylight, its directions, enough wind', () => {

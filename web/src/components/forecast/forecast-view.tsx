@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { TriangleAlert } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
@@ -8,7 +7,6 @@ import type { Taf } from '@/bindings/Taf';
 import { AgreementTile } from '@/components/verification/agreement-tile';
 import { CompareChart } from '@/components/verification/compare-chart';
 import { RankingCard } from '@/components/verification/ranking-card';
-import { favoritesQuery, meQuery } from '@/lib/api';
 import { dayGlance, spotWorks } from '@/lib/day-glance';
 import { type FavoriteTarget, findFavorite } from '@/lib/favorites';
 import { autoModel, buildDays, initialModel, localClock, MIX, modeOf } from '@/lib/forecast';
@@ -19,9 +17,12 @@ import { useUnit } from '@/lib/prefs';
 import { UNIT_LABEL, WIND_UNITS } from '@/lib/units';
 import { useGear } from '@/lib/use-gear';
 import { useNow } from '@/lib/use-now';
+import { useSpots } from '@/lib/use-spots';
 import { m } from '@/paraglide/messages';
 import { Segmented } from '@/ui/segmented';
+import { AnswerLine } from './answer-line';
 import { DayStrip } from './day-strip';
+import { useOpenDays } from './day-toggle';
 import { ForecastDays } from './forecast-days';
 import { ModelChips } from './model-chips';
 import { QuickView } from './quick-view';
@@ -49,9 +50,8 @@ interface Props {
 export function ForecastView({ fc, tiles, measured, taf, ranking, rankingStation, history, spot }: Props) {
   const [unit, setUnit] = useUnit();
   const [picked, setPicked] = useState<string | null>(null);
-  const me = useQuery(meQuery);
-  const favorites = useQuery({ ...favoritesQuery, enabled: Boolean(me.data) });
-  const fav = spot && favorites.data ? findFavorite(favorites.data, spot) : undefined;
+  const { spots } = useSpots();
+  const fav = spot && findFavorite(spots, spot);
   const globalModel = autoModel(fc, ranking, 'global');
   // The one picked, else the saved spot's starting model where it has values, else automatic
   const spotModel = fav?.model && fc.series.some((s) => s.model === fav.model) ? fav.model : null;
@@ -71,10 +71,9 @@ export function ForecastView({ fc, tiles, measured, taf, ranking, rankingStation
     () => (selected ? buildDays(fc, selected, now, globalModel, false) : []),
     [fc, selected, now, globalModel],
   );
-  const glances = useMemo(() => {
-    const works = fav ? spotWorks(fav.sector, gear) : null;
-    return threeHourly.map((d) => dayGlance(d, works));
-  }, [threeHourly, fav, gear]);
+  const works = useMemo(() => spotWorks(fav?.sector ?? null, fav ? gear : []), [fav, gear]);
+  const glances = useMemo(() => threeHourly.map((d) => dayGlance(d, fav ? works : null)), [threeHourly, fav, works]);
+  const shown = useOpenDays(days.map((d) => d.date));
   const series = fc.series.find((s) => s.model === selected);
   const top = ranking?.mixFirst ? MIX : (ranking?.bestSuper ?? ranking?.bestGlobal ?? null);
   const hint = ranking?.mixFirst
@@ -87,6 +86,8 @@ export function ForecastView({ fc, tiles, measured, taf, ranking, rankingStation
 
   return (
     <div className="flex flex-col gap-4">
+      <AnswerLine fc={fc} days={days} works={works} unit={unit} now={now} />
+
       {/* What is measured now first, then the models (with the run) right above the days;
           side by side the tiles share the row's height and its whole width */}
       {(tiles || fc.series.length > 1) && (
@@ -151,13 +152,22 @@ export function ForecastView({ fc, tiles, measured, taf, ranking, rankingStation
           <div className="flex flex-col gap-4 sm:p-3">
             {/* Phones: the ten days as a strip to jump from, then the days hour by hour as rows */}
             <div className="flex flex-col gap-2 sm:hidden">
-              <DayStrip days={threeHourly} today={localClock(fc.timezone ?? 'UTC')(now).date} />
+              <DayStrip days={threeHourly} today={localClock(fc.timezone ?? 'UTC')(now).date} onOpen={shown.open} />
               <p className="m-0 px-1 text-[11px] text-muted-foreground leading-snug">{m.rows_legend()}</p>
             </div>
             <div className="hidden sm:block">
               <QuickView fc={fc} days={threeHourly} glances={glances} unit={unit} spot={fav?.name} />
             </div>
-            <ForecastDays fc={fc} days={days} unit={unit} now={now} taf={taf} gear={gear} />
+            <ForecastDays
+              fc={fc}
+              days={days}
+              unit={unit}
+              now={now}
+              taf={taf}
+              gear={gear}
+              glances={glances}
+              shown={shown}
+            />
           </div>
         </section>
       ) : (
@@ -166,6 +176,19 @@ export function ForecastView({ fc, tiles, measured, taf, ranking, rankingStation
             {m.forecast_empty()}
           </p>
         )
+      )}
+
+      {/* Whom to believe, right under the days */}
+      {ranking && rankingStation && (
+        <RankingCard
+          fc={fc}
+          ranking={ranking}
+          code={rankingStation.code}
+          source={rankingStation.source}
+          from={rankingStation.from}
+          selected={selected}
+          onSelect={setPicked}
+        />
       )}
 
       {history}
@@ -179,17 +202,6 @@ export function ForecastView({ fc, tiles, measured, taf, ranking, rankingStation
             observations={measured?.observations ?? []}
             source={measured?.source ?? null}
           />
-          {ranking && rankingStation && (
-            <RankingCard
-              fc={fc}
-              ranking={ranking}
-              code={rankingStation.code}
-              source={rankingStation.source}
-              from={rankingStation.from}
-              selected={selected}
-              onSelect={setPicked}
-            />
-          )}
         </div>
       )}
     </div>

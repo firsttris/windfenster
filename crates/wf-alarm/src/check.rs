@@ -1,4 +1,4 @@
-//! One alarm, one round: the forecast windows of today and tomorrow against what was told, and
+//! One alarm, one round: the forecast windows of the days ahead against what was told, and
 //! the station's latest measurements.
 
 use chrono_tz::Tz;
@@ -6,13 +6,11 @@ use wf_core::alarm::{self, Hour, Job, Kind, Notice, Rule, Window, window};
 use wf_core::gear::{self, GearItem};
 use wf_core::{observation, station};
 use wf_map::index::MapIndex;
-use wf_map::series::MapSeries;
 
+use crate::outlook::{Place, Sources, outlook};
 use crate::text::{Ctx, Lang};
 use crate::{Alarms, Error};
 
-/// Windows starting within this are told.
-const AHEAD_S: i64 = 48 * 3_600;
 /// Messages go out between these local hours only.
 const AWAKE: std::ops::Range<u32> = 7..21;
 /// A measurement older than this is not "now".
@@ -48,16 +46,38 @@ pub async fn job(a: &Alarms, index: Option<&MapIndex>, job: &Job, now: i64) -> R
     let f = &job.favorite;
     let rule = Rule {
         min_kn: job.settings.min_kn,
+        max_gust_kn: job.settings.max_gust_kn,
         sector: f.sector,
         gear: gear.as_deref(),
         lat: f.lat,
         lon: f.lon,
     };
-    if job.settings.forecast
-        && let (Some(map), Some(index)) = (&a.map, index)
-    {
-        let series = wf_map::series::series(map.root(), index, f.lat, f.lon).await;
-        forecast(a, job, &ctx, &rule, &hours(&series), now).await?;
+    if job.settings.forecast {
+        let place = Place {
+            slug: f.slug.as_deref(),
+            lat: f.lat,
+            lon: f.lon,
+            model: f.model.as_deref(),
+        };
+        let sources = Sources {
+            db: &a.db,
+            forecasts: a.forecasts.as_deref(),
+            map: a.map.as_deref().zip(index),
+        };
+        let hours: Vec<Hour> = outlook(&sources, &place, now)
+            .await?
+            .iter()
+            .map(|h| Hour {
+                at: h.valid_at,
+                wind: f64::from(h.wind),
+                gust: h.gust.map(f64::from),
+                dir: f64::from(h.dir),
+            })
+            .collect();
+        // No hours at all is no forecast, not calm: nothing told is taken back for it
+        if !hours.is_empty() {
+            forecast(a, job, &ctx, &rule, &hours, now).await?;
+        }
     }
     if job.settings.live
         && let Some(slug) = &f.slug
@@ -67,36 +87,10 @@ pub async fn job(a: &Alarms, index: Option<&MapIndex>, job: &Job, now: i64) -> R
     Ok(())
 }
 
-/// The spot's hours as the app shows them (`web/src/lib/spot-series.ts`): each model while it
-/// has hours there, the finer before the coarser (ICON-D2, ICON global, ECMWF).
-pub fn hours(series: &MapSeries) -> Vec<Hour> {
-    let mut covered: Vec<(i64, i64)> = Vec::new();
-    let mut out: Vec<Hour> = Vec::new();
-    for model in wf_map::MODELS {
-        let Some(layer) = series.layers.iter().find(|l| l.model == *model) else {
-            continue;
-        };
-        let (Some(first), Some(last)) = (layer.points.first(), layer.points.last()) else {
-            continue;
-        };
-        out.extend(
-            layer
-                .points
-                .iter()
-                .filter(|p| !covered.iter().any(|&(a, b)| (a..=b).contains(&p.valid_at)))
-                .map(|p| Hour {
-                    at: p.valid_at,
-                    wind: f64::from(p.wind),
-                    dir: f64::from(p.dir),
-                }),
-        );
-        covered.push((first.valid_at, last.valid_at));
-    }
-    out.sort_by_key(|h| h.at);
-    out
-}
-
-/// The best window of each of today and tomorrow, against what was told about that day.
+/// The best window of each day from today to as far ahead as the alarm looks, against what was
+/// told about that day; what lies past tomorrow is told once, and changes only from the day
+/// before on, as they are many that far out. A running
+/// one counts too: one that came into the forecast overnight may begin before anyone is told.
 async fn forecast(
     a: &Alarms,
     job: &Job,
@@ -105,19 +99,26 @@ async fn forecast(
     hours: &[Hour],
     now: i64,
 ) -> Result<(), Error> {
-    let windows: Vec<Window> = window::windows(hours, rule)
+    // Under the midnight sun a window can run over the user's midnight: told the day before, the
+    // rest of it is not news.
+    let yesterday =
+        alarm::told(&a.db, job.favorite.id, ctx.day(now - 86_400), Kind::Window).await?;
+    let running_told = yesterday.flatten().is_some_and(|w| w.end > now);
+    let windows: Vec<Window> = window::windows_from(hours, rule, now)
         .into_iter()
-        .filter(|w| w.start > now && w.start <= now + AHEAD_S)
+        .filter(|w| !(running_told && w.start <= now))
         .collect();
-    let today = ctx.day(now);
-    let tomorrow = ctx.day(now + 86_400);
-    for day in [today, tomorrow] {
+    for ahead in 0..=i64::from(job.settings.ahead_days) {
+        let day = ctx.day(now + ahead * 86_400);
         let best = windows
             .iter()
             .filter(|w| ctx.day(w.start) == day)
             .max_by(|x, y| x.peak_kn.total_cmp(&y.peak_kn))
             .copied();
         let told = alarm::told(&a.db, job.favorite.id, day, Kind::Window).await?;
+        if ahead > 1 && told.is_some() {
+            continue;
+        }
         let Some(notice) = window::decide(told, best, now) else {
             continue;
         };
@@ -178,8 +179,16 @@ async fn live(
         return Ok(());
     };
     // A variable direction meets no sector.
-    let counts = |&(at, wind, _, dir): &(i64, f64, Option<f64>, Option<f64>)| {
-        (rule.sector.is_none() || dir.is_some()) && rule.counts(at, wind, dir.unwrap_or(0.0))
+    let counts = |&(at, wind, gust, dir): &(i64, f64, Option<f64>, Option<f64>)| {
+        (rule.sector.is_none() || dir.is_some()) && {
+            let dir = dir.unwrap_or(0.0);
+            rule.counts(&Hour {
+                at,
+                wind,
+                gust,
+                dir,
+            })
+        }
     };
     if last.0 < now - FRESH_S || last.0 - before.0 > STEADY_S || !counts(last) || !counts(before) {
         return Ok(());
@@ -199,56 +208,4 @@ fn fitting(rule: &Rule, wind: f64) -> Option<GearItem> {
 }
 
 #[cfg(test)]
-mod tests {
-    use wf_map::series::{SeriesLayer, SeriesPoint};
-
-    use super::*;
-
-    fn layer(model: &str, hours: impl Iterator<Item = i64>) -> SeriesLayer {
-        SeriesLayer {
-            model: model.into(),
-            points: hours
-                .map(|h| SeriesPoint {
-                    valid_at: h * 3_600,
-                    run_at: 0,
-                    wind: model.len() as f32,
-                    gust: None,
-                    dir: 0.0,
-                })
-                .collect(),
-        }
-    }
-
-    #[test]
-    fn the_finest_model_while_it_lasts() {
-        let series = MapSeries {
-            layers: vec![
-                layer("icon_d2", 2..=4),
-                layer("icon_global", 0..=8),
-                layer("ecmwf_ifs025", (0..=15).step_by(3)),
-            ],
-        };
-        let got: Vec<(i64, usize)> = hours(&series)
-            .iter()
-            .map(|h| (h.at / 3_600, h.wind as usize))
-            .collect();
-        // icon_d2 (7) at 2–4, icon_global (11) around it to 8, ECMWF (12) after
-        assert_eq!(
-            got,
-            [
-                (0, 11),
-                (1, 11),
-                (2, 7),
-                (3, 7),
-                (4, 7),
-                (5, 11),
-                (6, 11),
-                (7, 11),
-                (8, 11),
-                (9, 12),
-                (12, 12),
-                (15, 12)
-            ]
-        );
-    }
-}
+mod tests;

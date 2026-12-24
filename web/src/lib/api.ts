@@ -10,6 +10,7 @@ import type { MapIndex } from '@/bindings/MapIndex';
 import type { MapSeries } from '@/bindings/MapSeries';
 import type { Model } from '@/bindings/Model';
 import type { NearGauge } from '@/bindings/NearGauge';
+import type { OutlookHour } from '@/bindings/OutlookHour';
 import type { PasskeySummary } from '@/bindings/PasskeySummary';
 import type { PointForecast } from '@/bindings/PointForecast';
 import type { PushInfo } from '@/bindings/PushInfo';
@@ -20,6 +21,7 @@ import type { StationHistory } from '@/bindings/StationHistory';
 import type { StationLive } from '@/bindings/StationLive';
 import type { StationStats } from '@/bindings/StationStats';
 import type { StationWind } from '@/bindings/StationWind';
+import { forgetKept, keepAgain, noteAge } from './offline';
 
 /** A failed API request: the HTTP status and the server's code (`null` when the answer came
  * from somewhere else, e.g. a proxy). Thrown, because TanStack Query expects rejections. */
@@ -51,24 +53,29 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     throw apiError(res.status, code);
   }
   if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  const data = (await res.json()) as T;
+  noteAge(data, res.headers);
+  return data;
 }
 
 /** POST, PUT, PATCH or DELETE with a JSON body. */
-export function send<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
-  return api<T>(path, {
+export async function send<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
+  const answer = await api<T>(path, {
     method,
     headers: body === undefined ? undefined : { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  keepAgain(path);
+  return answer;
 }
 
 /** What belongs to one account: dropped when it signs out or another signs in, so the next one
  * in the same tab never sees it (the app keeps answers for 30 s without asking again) */
 const ACCOUNT_QUERIES = ['favorites', 'passkeys', 'alarms', 'gear', 'admin'];
 
-export function forgetAccount(queryClient: QueryClient) {
+export function forgetAccount(queryClient: QueryClient): Promise<void> {
   for (const key of ACCOUNT_QUERIES) queryClient.removeQueries({ queryKey: [key] });
+  return forgetKept();
 }
 
 /** The signed-in account, or null */
@@ -194,6 +201,18 @@ export const mapSeriesQuery = (lat: number, lon: number) =>
     queryFn: () => api<MapSeries>(`/map/series?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`),
     staleTime: 5 * 60_000,
   });
+
+/** A spot's hours as its page opens with them, else from the map (no Open-Meteo call) */
+export const outlookQuery = (f: Pick<Favorite, 'slug' | 'lat' | 'lon' | 'model'>) => {
+  const query = new URLSearchParams({ lat: f.lat.toFixed(4), lon: f.lon.toFixed(4) });
+  if (f.slug) query.set('station', f.slug);
+  if (f.model) query.set('model', f.model);
+  return queryOptions({
+    queryKey: ['outlook', query.toString()],
+    queryFn: () => api<OutlookHour[]>(`/outlook?${query}`),
+    staleTime: 5 * 60_000,
+  });
+};
 
 export const mapGaugesQuery = queryOptions({
   queryKey: ['map', 'gauges'],
