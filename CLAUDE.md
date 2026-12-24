@@ -50,7 +50,7 @@ Green before every push, then check CI:
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-bun run lint
+bun run lint    # Biome and the checks of firsttris/workflows (docs/development.md); fix, don't add to .checks/
 bun run typecheck
 bun run test
 bun run build
