@@ -158,7 +158,9 @@ are the proxy's.
 In the browser the service worker (`web/public/sw.js`) keeps the built files (cache first, their
 names carry a hash) and the last answers for the places opened (network first, at most 80). An
 answer it kept carries `x-stored-at`, from which `web/src/lib/offline.ts` dates the line above the
-page.
+page; while one is on the screen the page asks again every 30 seconds. A write has the worker keep
+the changed list anew, and signing out drops everything of the account, also answers still on
+their way.
 
 The server keeps hot answers in memory ([moka](https://github.com/moka-rs/moka)): assembled
 forecasts per place, place search results, rankings, the map's pins and the pieces of ICON

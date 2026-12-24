@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import { noteAge, shareUnlessOld, shownSince } from './offline';
+import { askAgain, noteAge, shareUnlessOld, shownSince } from './offline';
 
 const kept = (at: number) => new Headers({ 'x-stored-at': String(at) });
 
@@ -31,6 +31,26 @@ describe('the last state kept', () => {
     expect(shownSince(showing({ favorites: old }))).toBeNull();
     const client = new QueryClient();
     client.setQueryData(['station'], old);
+    expect(shownSince(client.getQueryCache().getAll())).toBeNull();
+  });
+
+  it('asks again for what is old, and only that', async () => {
+    const client = new QueryClient();
+    const asked: string[] = [];
+    const show = (key: string, data: object) => {
+      client.setQueryData([key], data);
+      const queryFn = async () => {
+        asked.push(key);
+        return { a: 2 };
+      };
+      new QueryObserver(client, { queryKey: [key], queryFn, staleTime: Infinity }).subscribe(() => {});
+    };
+    const old = { a: 1 };
+    noteAge(old, kept(1_000));
+    show('outlook', old);
+    show('station', { a: 1 });
+    await askAgain(client);
+    expect(asked).toEqual(['outlook']);
     expect(shownSince(client.getQueryCache().getAll())).toBeNull();
   });
 

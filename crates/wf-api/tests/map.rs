@@ -192,6 +192,9 @@ async fn textures_are_served_and_cached_for_good() -> Result<()> {
         assert_eq!(status, StatusCode::NOT_FOUND, "{uri}");
     }
     // A font range the app does not ship is a 404 for MapLibre, not the app's page.
+    // Neither a font range nor a chunk of another build is answered with a page of the app
+    let (status, _, _) = get(&app, "/assets/station-old.js").await?;
+    assert_eq!(status, StatusCode::NOT_FOUND);
     let (status, _, _) = get(&app, "/glyphs/Noto%20Sans%20Regular/65024-65279.pbf").await?;
     assert_eq!(status, StatusCode::NOT_FOUND);
     Ok(())

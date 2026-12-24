@@ -37,8 +37,9 @@ pub async fn serve(State(state): State<AppState>, uri: Uri, headers: HeaderMap) 
         };
         return embedded(&headers, path, file, mime.as_ref(), cache);
     }
-    // The map's fonts: a range not shipped is missing, not a page of the app.
-    if path.starts_with("glyphs/") {
+    // The map's fonts and the built files: one not shipped (an old tab asks for a chunk of the
+    // build before) is missing, not a page of the app.
+    if path.starts_with("glyphs/") || path.starts_with("assets/") {
         return StatusCode::NOT_FOUND.into_response();
     }
     match Assets::get("index.html") {

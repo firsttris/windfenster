@@ -35,16 +35,69 @@ export function shownSince(queries: readonly Query[]): number | null {
   return times.length ? Math.min(...times) : null;
 }
 
-/** Nothing of an account stays on the device once it signed out. */
+/** Nothing of an account stays on the device once it signed out: the worker drops its store, and
+ * keeps nothing it asked for before. Without a worker the page drops it. */
 export async function forgetKept(): Promise<void> {
-  if ('caches' in globalThis) await caches.delete(DATA_CACHE).catch(() => false);
+  const worker = globalThis.navigator?.serviceWorker?.controller;
+  const told = worker ? await tellToForget(worker) : false;
+  if (!told && 'caches' in globalThis) await caches.delete(DATA_CACHE).catch(() => false);
 }
+
+function tellToForget(worker: ServiceWorker): Promise<boolean> {
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => resolve(true);
+    setTimeout(() => resolve(false), 1_000);
+    worker.postMessage({ forget: true }, [port2]);
+  });
+}
+
+/** What a write under a path changes, of the answers the worker keeps */
+const CHANGED_BY: Record<string, string[]> = {
+  favorites: ['favorites', 'alarms'],
+  alarms: ['alarms'],
+  gear: ['gear'],
+  me: ['me'],
+};
+const waiting = new Map<string, ReturnType<typeof setTimeout>>();
+
+/** After a write: has the worker keep the list as it is now, or the beach would show the one from
+ * before. A moment later, so that several writes ask once, for the last state. */
+export function keepAgain(path: string) {
+  if (!globalThis.navigator?.serviceWorker?.controller) return;
+  for (const list of CHANGED_BY[path.split('/')[1]] ?? []) {
+    clearTimeout(waiting.get(list));
+    waiting.set(
+      list,
+      setTimeout(() => void fetch(`/api/${list}`, { headers: { accept: 'application/json' } }).catch(() => {}), 300),
+    );
+  }
+}
+
+/** Asks again for what the page shows from the store. */
+export function askAgain(queryClient: QueryClient): Promise<void> {
+  return queryClient.invalidateQueries({ refetchType: 'active', predicate: (q) => isOld(q.state.data) });
+}
+
+/** A slow answer or a restarting server gives no `online` event: while something old is on the
+ * screen it is asked for again this often. */
+const AGAIN_MS = 30_000;
 
 /** Starts the worker and tells it what the page loaded before; back online, everything on the
  * screen is asked again. */
 export function keepForOffline(queryClient: QueryClient) {
   if (!('serviceWorker' in navigator)) return;
-  addEventListener('online', () => void queryClient.invalidateQueries({ refetchType: 'active' }));
+  const refresh = () => void queryClient.invalidateQueries({ refetchType: 'active' });
+  addEventListener('online', () => {
+    refresh();
+    // A first answer still on its way from the store is not asked anew by `refresh`
+    setTimeout(() => void askAgain(queryClient), 3_000);
+  });
+  setInterval(() => void askAgain(queryClient), AGAIN_MS);
+  // The first visit: what the page asked for before the worker took over is not kept yet
+  if (!navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', refresh, { once: true });
+  }
   void navigator.serviceWorker
     .register('/sw.js')
     .then(() => navigator.serviceWorker.ready)

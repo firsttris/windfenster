@@ -44,3 +44,26 @@ test('nothing of an account stays after signing out', async ({ page }) => {
   await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
   await expect.poll(kept).toEqual({ me: null, favorites: false });
 });
+
+test('an account just signed in, and a spot just added, are there offline', async ({ page, context }) => {
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  const who = someone('beach');
+  await signUp(page, who);
+  await page.goto('/station/edsb');
+  await page.getByRole('button', { name: 'Als Spot merken' }).click();
+  const spot = page.getByRole('dialog', { name: 'Dein Spot' });
+  await spot.getByLabel('Name').fill('Mein Strand');
+  await spot.getByRole('button', { name: 'Speichern' }).click();
+  await expect(spot).toBeHidden();
+  const keptNames = () =>
+    page.evaluate(async () => {
+      const cache = await caches.open('wf-data-v1');
+      const list = await (await cache.match('/api/favorites', { ignoreVary: true }))?.json();
+      return list?.map((f: { name: string }) => f.name);
+    });
+  await expect.poll(keptNames).toEqual(['Mein Strand']);
+  await context.setOffline(true);
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: /Mein Strand/ }).first()).toBeVisible();
+});

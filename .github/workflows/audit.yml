@@ -5,9 +5,9 @@ name: Audit
 on:
   push:
     branches: [main]
-    paths: [Cargo.lock, bun.lock, .github/workflows/audit.yml]
+    paths: [Cargo.lock, bun.lock, .cargo/audit.toml, .github/workflows/audit.yml]
   pull_request:
-    paths: [Cargo.lock, bun.lock, .github/workflows/audit.yml]
+    paths: [Cargo.lock, bun.lock, .cargo/audit.toml, .github/workflows/audit.yml]
   workflow_dispatch:
   schedule:
     - cron: "41 4 * * 3"
