@@ -75,6 +75,10 @@ test('a passkey account: sign up, save a spot with its alarm, sign out and in ag
   const alarm = page.getByRole('dialog', { name: /Alarm für/ });
   await expect(alarm).toBeVisible();
   await expect(alarm.getByText('E-Mails sind auf diesem Server nicht eingerichtet.')).toBeVisible();
+  // What is no number is not taken for "any gust"
+  await alarm.getByLabel('Böen höchstens').fill('30 kn');
+  await alarm.getByRole('button', { name: 'Alarm speichern' }).click();
+  await expect(alarm.getByRole('alert')).toContainText('Prüf den Alarm');
   // Not above 30 kn of gusts, three days ahead: kept as set
   await alarm.getByLabel('Böen höchstens').fill('30');
   await alarm.getByLabel('Wie weit voraus').selectOption('bis zu 3 Tage');

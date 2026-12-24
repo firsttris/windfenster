@@ -71,7 +71,7 @@ export function ForecastView({ fc, tiles, measured, taf, ranking, rankingStation
     () => (selected ? buildDays(fc, selected, now, globalModel, false) : []),
     [fc, selected, now, globalModel],
   );
-  const works = useMemo(() => spotWorks(fav?.sector ?? null, gear), [fav, gear]);
+  const works = useMemo(() => spotWorks(fav?.sector ?? null, fav ? gear : []), [fav, gear]);
   const glances = useMemo(() => threeHourly.map((d) => dayGlance(d, fav ? works : null)), [threeHourly, fav, works]);
   const shown = useOpenDays(days.map((d) => d.date));
   const series = fc.series.find((s) => s.model === selected);

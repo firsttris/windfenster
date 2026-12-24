@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newAlarm } from './alarm';
+import { limitKn, limitText, newAlarm } from './alarm';
 import { keyBytes, targetOf } from './push';
 
 describe('a new alarm', () => {
@@ -17,6 +17,22 @@ describe('a new alarm', () => {
       aheadDays: 1,
     });
     expect(newAlarm([], false)).toMatchObject({ minKn: 12, gear: false, live: false });
+  });
+});
+
+describe('the limits typed', () => {
+  it('stay as they were when the field was not touched, in every unit', () => {
+    for (const unit of ['kn', 'ms', 'kmh'] as const) {
+      expect(limitKn(limitText(24, unit), unit, 24)).toBe(24);
+      expect(limitKn(limitText(null, unit), unit, null)).toBeNull();
+    }
+  });
+
+  it('are read in the unit shown; what is no number is none', () => {
+    expect(limitKn('28', 'kn', 24)).toBe(28);
+    expect(limitKn('12,5', 'ms', 24)).toBeCloseTo(24.3, 1);
+    expect(limitKn('', 'kn', 24)).toBeNull();
+    expect(limitKn('25 kn', 'kn', null)).toBeNaN();
   });
 });
 

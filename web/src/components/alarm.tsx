@@ -7,19 +7,17 @@ import { type FormEvent, useState } from 'react';
 import type { Alarm } from '@/bindings/Alarm';
 import type { AlarmSettings } from '@/bindings/AlarmSettings';
 import type { Favorite } from '@/bindings/Favorite';
-import { clientPrefs, newAlarm } from '@/lib/alarm';
+import { clientPrefs, limitKn, limitText, newAlarm } from '@/lib/alarm';
 import { alarmsQuery, meQuery, pushInfoQuery, send } from '@/lib/api';
 import { describeError } from '@/lib/i18n';
 import { useUnit } from '@/lib/prefs';
-import { KMH_PER_KN, MS_PER_KN, UNIT_LABEL } from '@/lib/units';
+import { UNIT_LABEL } from '@/lib/units';
 import { useGear } from '@/lib/use-gear';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages';
 import { Button } from '@/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/dialog';
 import { PushDevice } from './push-device';
-
-const PER_KN = { kn: 1, ms: MS_PER_KN, kmh: KMH_PER_KN } as const;
 
 /** The bell; `compact` as an icon only, for the spot cards. */
 export function AlarmButton({ favorite, compact = false }: { favorite: Favorite; compact?: boolean }) {
@@ -62,8 +60,8 @@ function AlarmDialog({ favorite, alarm, onClose }: { favorite: Favorite; alarm: 
   const [unit] = useUnit();
   const station = favorite.slug !== null;
   const [s, setS] = useState<AlarmSettings>(() => alarm?.settings ?? newAlarm(gear, station));
-  const [wind, setWind] = useState(() => round(s.minKn * PER_KN[unit]));
-  const [gust, setGust] = useState(() => (s.maxGustKn === null ? '' : round(s.maxGustKn * PER_KN[unit])));
+  const [wind, setWind] = useState(() => limitText(s.minKn, unit));
+  const [gust, setGust] = useState(() => limitText(s.maxGustKn, unit));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<AlarmSettings>) => setS((x) => ({ ...x, ...patch }));
@@ -82,13 +80,19 @@ function AlarmDialog({ favorite, alarm, onClose }: { favorite: Favorite; alarm: 
       setBusy(false);
     }
   };
-  const knots = (typed: string) => Number(typed.replace(',', '.')) / PER_KN[unit];
   const save = (e: FormEvent) => {
     e.preventDefault();
+    const minKn = limitKn(wind, unit, s.minKn);
+    const maxGustKn = limitKn(gust, unit, s.maxGustKn);
+    // JSON has no NaN: it would arrive as "any gust"
+    if (minKn === null || Number.isNaN(minKn) || Number.isNaN(maxGustKn)) {
+      setError(m.error_invalidAlarm());
+      return;
+    }
     const settings: AlarmSettings = {
       ...s,
-      minKn: knots(wind),
-      maxGustKn: gust.trim() === '' ? null : knots(gust),
+      minKn,
+      maxGustKn,
       gear: s.gear && gear.length > 0,
       live: s.live && station,
       email: s.email && mailReady,
@@ -262,9 +266,4 @@ function Check({
       </span>
     </label>
   );
-}
-
-/** A wind as typed: whole knots and km/h, m/s to one place */
-function round(v: number): string {
-  return String(Math.round(v * 10) / 10);
 }

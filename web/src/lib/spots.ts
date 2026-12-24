@@ -32,6 +32,11 @@ export function parseSpots(text: string | null): Favorite[] {
   }
 }
 
+/** A name as the server takes it: 60 characters at most, spaces in a row as one */
+const cleanName = (name: string) => [...name.trim().replace(/\s+/g, ' ')].slice(0, 60).join('').trim();
+
+export const storedText = (spots: readonly Favorite[]): string | null => (spots.length ? JSON.stringify(spots) : null);
+
 const place = (f: Pick<Favorite, 'slug' | 'lat' | 'lon'>) =>
   f.slug === null ? { lat: f.lat, lon: f.lon } : { slug: f.slug };
 
@@ -40,12 +45,36 @@ export function withSpot(spots: readonly Favorite[], input: FavoriteInput): Favo
   if (findFavorite(spots, place(input))) return [...spots];
   const grid = (x: number) => (Math.sign(x) * Math.round(Math.abs(x) * 100)) / 100;
   const at = input.slug === null ? { lat: grid(input.lat), lon: grid(input.lon) } : {};
-  return [...spots, { ...input, ...at, id: Math.max(0, ...spots.map((f) => f.id)) + 1 }];
+  return [...spots, { ...input, ...at, name: cleanName(input.name), id: Math.max(0, ...spots.map((f) => f.id)) + 1 }];
 }
 
 export const changedSpot = (spots: readonly Favorite[], id: number, change: SpotChange): Favorite[] =>
-  spots.map((f) => (f.id === id ? { ...f, ...change, name: change.name.trim() } : f));
+  spots.map((f) => (f.id === id ? { ...f, ...change, name: cleanName(change.name) } : f));
 
-/** Those of this browser an account does not have yet, as the server takes them */
-export const missingIn = (account: readonly Favorite[], local: readonly Favorite[]): FavoriteInput[] =>
-  local.filter((f) => !findFavorite(account, place(f))).map(({ id: _, ...input }) => input);
+/** What moving the spots of this browser to an account needs */
+export interface Move {
+  /** The account's spots as the server has them now */
+  account: () => Promise<Favorite[]>;
+  add: (input: FavoriteInput) => Promise<unknown>;
+  read: () => string | null;
+  write: (text: string | null) => void;
+}
+
+/** Moves the spots of this browser to the account, one after the other, so that they keep their
+ * order. Each leaves the browser only once the server has it: a tab closed on the way loses
+ * nothing, and what the server refuses stays for the next visit. */
+export async function moveSpots({ account, add, read, write }: Move): Promise<void> {
+  const there = await account();
+  // From what is stored by then: another tab may have added one
+  const leave = (f: Favorite) => write(storedText(parseSpots(read()).filter((x) => !findFavorite([f], place(x)))));
+  for (const f of parseSpots(read())) {
+    const { id: _, ...input } = { ...f, name: cleanName(f.name) };
+    const taken =
+      findFavorite(there, place(f)) !== undefined ||
+      (await add(input).then(
+        () => true,
+        () => false,
+      ));
+    if (taken) leave(f);
+  }
+}

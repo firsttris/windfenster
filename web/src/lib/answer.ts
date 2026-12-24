@@ -31,7 +31,7 @@ export function bestWindow(days: readonly Day[], works: (c: Cell) => boolean): B
 }
 
 function windowOf(run: Cell[], step: number): Best {
-  const gusts = run.flatMap((c) => c.gust ?? []);
+  const gusts = run.flatMap((c) => (c.gust === null ? [] : Math.max(c.gust, c.wind ?? 0)));
   return {
     from: run[0].time,
     to: run[run.length - 1].time + step,

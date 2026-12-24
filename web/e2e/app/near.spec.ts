@@ -21,3 +21,15 @@ test('says so when the position is not shared', async ({ page }) => {
   await page.getByRole('button', { name: 'In meiner Nähe' }).click();
   await expect(page.getByRole('alert')).toContainText('nicht freigegeben');
 });
+
+test('the answer of a place not saved does not go by the gear', async ({ page }) => {
+  await page.goto('/station/edsb');
+  const answer = page.getByRole('region', { name: 'Wann weht es hier?' });
+  const before = await answer.textContent();
+  await page.evaluate(() =>
+    localStorage.setItem('wf.gear', JSON.stringify([{ kind: 'kite', size: 3, minKn: 60, maxKn: 70 }])),
+  );
+  await page.reload();
+  await expect(answer).toBeVisible();
+  expect(await answer.textContent()).toBe(before);
+});

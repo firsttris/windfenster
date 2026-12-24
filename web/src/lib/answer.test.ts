@@ -44,6 +44,12 @@ describe('the answer above the page', () => {
     expect(bestWindow([days[2]], works)?.to).toBe((48 + 16) * H);
   });
 
+  it('names no gust below the mean wind', () => {
+    const d = day(0, [18, 17]);
+    const cells = d.cells.map((c) => ({ ...c, gust: 15 }));
+    expect(bestWindow([{ ...d, cells }], works)?.gust).toBe(18);
+  });
+
   it('leaves out what is over, and says how much there is when nothing works', () => {
     const today = day(0, [20, 13, 13]);
     today.cells[0].past = true;

@@ -6,9 +6,9 @@ import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useEffect, useMemo } from 'react';
 import type { Favorite } from '@/bindings/Favorite';
 import type { FavoriteInput } from '@/bindings/FavoriteInput';
-import { favoritesQuery, meQuery, send } from './api';
-import { usePref } from './prefs';
-import { changedSpot, missingIn, parseSpots, type SpotChange, withSpot } from './spots';
+import { api, favoritesQuery, meQuery, send } from './api';
+import { pref, usePref } from './prefs';
+import { changedSpot, moveSpots, parseSpots, type SpotChange, storedText, withSpot } from './spots';
 
 const KEY = 'wf.spots';
 
@@ -53,7 +53,7 @@ export function useSpots(): Spots {
       },
     };
   }
-  const keep = async (list: Favorite[]) => setStored(list.length ? JSON.stringify(list) : null);
+  const keep = async (list: Favorite[]) => setStored(storedText(list));
   return {
     account,
     spots: local,
@@ -64,31 +64,22 @@ export function useSpots(): Spots {
   };
 }
 
-/** Moves the spots of this browser to the account signed in. Used once, by the root, so that no
- * spot goes twice: they leave the browser first, and what the server did not take comes back. */
+/** Moves the spots of this browser to the account signed in, once per sign-in. Used by the root
+ * alone, and by one tab at a time, so that no spot goes twice. */
 export function useMoveSpots() {
   const me = useQuery(meQuery);
   const client = useQueryClient();
-  const server = useQuery({ ...favoritesQuery, enabled: Boolean(me.data) });
-  const [stored, setStored] = usePref(KEY);
+  const signedIn = Boolean(me.data);
   useEffect(() => {
-    if (!me.data || !server.data || stored === null) return;
-    setStored(null);
-    const missing = missingIn(server.data, parseSpots(stored));
-    void Promise.allSettled(missing.map((f) => send<Favorite>('POST', '/favorites', f))).then((results) => {
-      const added = results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
-      const left = missing.filter((_, i) => results[i].status === 'rejected');
-      if (added.length) cache(client, (l) => [...l, ...added]);
-      // Kept for the next visit: tried again right away they would only fail again
-      if (left.length) keepForLater(left);
-    });
-  }, [me.data, server.data, stored, setStored, client]);
-}
-
-function keepForLater(left: FavoriteInput[]) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(left.reduce(withSpot, [] as Favorite[])));
-  } catch {
-    // No storage: they were only in memory anyway
-  }
+    if (!signedIn || pref.get(KEY) === null) return;
+    const move = () =>
+      moveSpots({
+        account: () => api<Favorite[]>('/favorites'),
+        add: (f) => send<Favorite>('POST', '/favorites', f),
+        read: () => pref.get(KEY),
+        write: (text) => pref.set(KEY, text),
+      }).then(() => client.invalidateQueries({ queryKey: favoritesQuery.queryKey }));
+    // Without the lock (plain http) at worst a spot is there twice; not reached: the next visit
+    void (navigator.locks ? navigator.locks.request(KEY, move) : move()).catch(() => {});
+  }, [signedIn, client]);
 }
