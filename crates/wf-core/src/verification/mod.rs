@@ -11,6 +11,7 @@ use serde::Serialize;
 use sqlx::SqlitePool;
 use ts_rs::TS;
 
+use crate::mix::Trust;
 use crate::time;
 
 pub use run::verify_day;
@@ -140,10 +141,12 @@ pub fn ranking_days(now: i64) -> (u32, u32) {
 
 /// Mix weights per lead-time bucket: 1/MAE² of each model at the station once there are 14
 /// days of data, else all models alike. A model without data in a bucket gets the smallest
-/// weight there.
+/// weight there. With them each model's mean error, which the mix takes off.
 #[derive(Debug, Clone, Default)]
 pub struct Weights {
     by_bucket: [HashMap<String, f64>; BUCKETS as usize],
+    /// Mean error of each model with 14 days of data, kn; above 0 it forecasts too much
+    bias: [HashMap<String, f64>; BUCKETS as usize],
 }
 
 impl Weights {
@@ -161,6 +164,10 @@ impl Weights {
                 w.by_bucket[usize::from(s.bucket)]
                     .insert(s.model.clone(), 1.0 / mae.max(0.5).powi(2));
             }
+            if s.days >= MIN_DAYS {
+                w.bias[usize::from(s.bucket)]
+                    .insert(s.model.clone(), s.errors.sum_err / s.errors.n.max(1) as f64);
+            }
         }
         w
     }
@@ -174,6 +181,22 @@ impl Weights {
         m.get(model)
             .copied()
             .unwrap_or_else(|| m.values().copied().fold(f64::INFINITY, f64::min))
+    }
+
+    /// How much too strong the model is at the station on average, kn; 0 without enough data.
+    pub fn bias(&self, model: &str, bucket: u8) -> f64 {
+        self.bias[usize::from(bucket.min(BUCKETS - 1))]
+            .get(model)
+            .copied()
+            .unwrap_or(0.0)
+    }
+
+    /// How the mix takes a model at this lead time.
+    pub fn trust(&self, model: &str, bucket: u8) -> Trust {
+        Trust {
+            weight: self.weight(model, bucket),
+            bias: self.bias(model, bucket),
+        }
     }
 }
 
@@ -279,5 +302,17 @@ mod tests {
         // Unknown in this bucket: the smallest weight; other buckets without data: alike.
         assert_eq!(w.weight("c", 0), 0.25);
         assert_eq!(w.weight("a", 2), 1.0);
+
+        // a forecasts 2 kn too much on average; c's 5 days are too few to correct it by
+        let leaning = |model: &str, days: i64| {
+            let mut s = score(model, days, 3.0);
+            s.errors.sum_err = 20.0;
+            s
+        };
+        let w = Weights::from_scores(&[leaning("a", 20), leaning("c", 5)]);
+        assert_eq!(
+            (w.bias("a", 0), w.bias("c", 0), w.bias("a", 1)),
+            (2.0, 0.0, 0.0)
+        );
     }
 }

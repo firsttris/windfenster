@@ -548,7 +548,7 @@
   "guide_choose": "How Windfenster chooses",
   "guide_auto": "Automatic",
   "guide_autoText": "Every hour a station compares what each model forecast with the wind it measured. From 14 days of data the page opens with the fine model that missed least on the first day and fills the ten days with the best global one. A point without a station takes the ranking of a station up to 5 km away; otherwise a fixed order applies.",
-  "guide_mixText": "The mix averages all models every hour, weighted by how well each hit at this station. It opens the page only where it beat the best single model.",
+  "guide_mixText": "The mix averages all models every hour, weighted by how well each hit at this station; what a model usually forecasts too much or too little there is taken off. It opens the page only where it beat the best single model.",
   "guide_classes": "Superforecast is what the fine models are called (up to 2.2 km): hourly, but only for their region and mostly only two or three days. Forecast are the coarse ones: every 3 hours, but up to ten days and more.",
   "guide_models": "The models one by one",
   "guide_area": "Area",

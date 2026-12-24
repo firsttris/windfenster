@@ -127,7 +127,7 @@ pub fn with_mix(fc: &Forecast, weights: &Weights, now: i64) -> Forecast {
     let inputs: Vec<(&str, &SeriesData)> = data.iter().map(|(m, d)| (m.as_str(), d)).collect();
     let mixed = mix::series(&inputs, |m, t| {
         let b = ((t - now).max(0) / 86_400).min(i64::from(verification::BUCKETS) - 1) as u8;
-        weights.weight(m, b)
+        weights.trust(m, b)
     });
     if mixed.is_empty() {
         return out;

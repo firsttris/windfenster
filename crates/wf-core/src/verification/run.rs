@@ -134,7 +134,7 @@ async fn verify_mix(
             let Some(b) = bucket(t - run_at) else {
                 continue;
             };
-            let v = mix::at(&inputs, t, |m| w.weight(m, b));
+            let v = mix::at(&inputs, t, |m| w.trust(m, b));
             if let Some(fc) = v.wind {
                 add(MIX, b, fc, v.dir, ow, od);
             }

@@ -548,7 +548,7 @@
   "guide_choose": "So wählt Windfenster",
   "guide_auto": "Automatisch",
   "guide_autoText": "Eine Station vergleicht jede Stunde, was jedes Modell vorhergesagt hat, mit dem gemessenen Wind. Ab 14 Tagen Daten öffnet die Seite mit dem feinen Modell, das am ersten Tag am wenigsten danebenlag, und füllt die zehn Tage mit dem besten globalen. Ein Punkt ohne Station nimmt die Wertung einer Station bis 5 km entfernt; sonst gilt eine feste Reihenfolge.",
-  "guide_mixText": "Der Mix mittelt jede Stunde alle Modelle, gewichtet danach, wie gut jedes an dieser Station getroffen hat. Er öffnet die Seite nur dort, wo er besser war als das beste einzelne Modell.",
+  "guide_mixText": "Der Mix mittelt jede Stunde alle Modelle, gewichtet danach, wie gut jedes an dieser Station getroffen hat; was ein Modell dort üblicherweise zu viel oder zu wenig ansagt, ist abgezogen. Er öffnet die Seite nur dort, wo er besser war als das beste einzelne Modell.",
   "guide_classes": "Superforecast heißen die feinen Modelle (bis 2,2 km): stündlich, aber nur für ihr Gebiet und meist nur zwei, drei Tage. Forecast heißen die groben: alle 3 Stunden, dafür bis zu zehn Tage und mehr.",
   "guide_models": "Die Modelle im Einzelnen",
   "guide_area": "Gebiet",

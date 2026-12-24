@@ -113,7 +113,10 @@ flowchart LR
 ## The Windfenster mix
 
 Per hour the weighted mean of every model with a value there, each weighted by **1/MAE²** of that
-model at the station for that lead time (all alike before 14 days); the direction is that of the
+model at the station for that lead time (all alike before 14 days). First each model is
+**corrected** by its mean error there: one that says 2 kn too much on average at this station counts
+with 2 kn less, wind and gusts alike, once it has 14 days for that lead time. Only the mix is
+corrected; the models themselves are shown as they are. The direction is that of the
 mean wind vector. The mix is computed when a page is served and verified like a model, as it stood
 each time new runs came in. It opens the page only where it beat the best single model.
 

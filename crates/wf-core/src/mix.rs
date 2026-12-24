@@ -1,4 +1,5 @@
-//! The Windfenster mix: per hour the weighted mean of every model with a value then; the
+//! The Windfenster mix: per hour the weighted mean of every model with a value then, each first
+//! corrected by what it is usually off by at the station; the
 //! direction is that of the weighted mean wind vector.
 
 use crate::forecast::SeriesData;
@@ -14,52 +15,78 @@ pub struct Value {
     pub cloud: Option<f32>,
 }
 
-/// Weighted mean over the inputs that have a value of one quantity at index-free time `t`.
-fn mean(
-    inputs: &[(&str, &SeriesData)],
-    t: i64,
-    weight: &impl Fn(&str) -> f64,
-    pick: impl Fn(&SeriesData) -> &Vec<Option<f32>>,
-) -> Option<f32> {
-    let (mut sum, mut total) = (0.0, 0.0);
-    for (model, data) in inputs {
-        if let Some(v) = data.index(t).and_then(|i| pick(data)[i]) {
-            let w = weight(model);
-            sum += w * f64::from(v);
-            total += w;
-        }
+/// How the mix takes a model at some lead time.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Trust {
+    pub weight: f64,
+    /// How much too strong the model is there on average, kn: taken off its wind and gusts
+    pub bias: f64,
+}
+
+impl Trust {
+    /// Like every other model, taken as it is
+    pub const PLAIN: Trust = Trust {
+        weight: 1.0,
+        bias: 0.0,
+    };
+
+    fn corrected(self, kn: f32) -> f64 {
+        (f64::from(kn) - self.bias).max(0.0)
     }
+}
+
+/// Weighted mean of the values the inputs have.
+fn mean(values: impl Iterator<Item = (f64, f64)>) -> Option<f32> {
+    let (sum, total) = values.fold((0.0, 0.0), |(sum, total), (weight, v)| {
+        (sum + weight * v, total + weight)
+    });
     (total > 0.0).then_some((sum / total) as f32)
 }
 
-/// The mix at time `t`. Wind, gusts, temperature, rain and cloud are weighted means; the
-/// direction comes from the mean of the wind vectors (weight × speed), so a calm model does
-/// not pull it around.
-pub fn at(inputs: &[(&str, &SeriesData)], t: i64, weight: impl Fn(&str) -> f64) -> Value {
-    let (mut u, mut v) = (0.0_f64, 0.0_f64);
-    for (model, data) in inputs {
-        if let Some(i) = data.index(t)
-            && let (Some(speed), Some(dir)) = (data.wind[i], data.dir[i])
-        {
-            let w = weight(model) * f64::from(speed);
-            let rad = f64::from(dir).to_radians();
-            u += w * rad.sin();
-            v += w * rad.cos();
-        }
-    }
+/// The mix at time `t`. Wind, gusts, temperature, rain and cloud are weighted means, wind and
+/// gusts without what each model is usually off by; the direction comes from the mean of the wind
+/// vectors (weight × speed), so a calm model does not pull it around.
+pub fn at(inputs: &[(&str, &SeriesData)], t: i64, trust: impl Fn(&str) -> Trust) -> Value {
+    let here: Vec<(Trust, &SeriesData, usize)> = inputs
+        .iter()
+        .filter_map(|(model, data)| Some((trust(model), *data, data.index(t)?)))
+        .collect();
+    let plain = |pick: fn(&SeriesData) -> &Vec<Option<f32>>| {
+        mean(
+            here.iter()
+                .filter_map(|(tr, d, i)| Some((tr.weight, f64::from(pick(d)[*i]?)))),
+        )
+    };
+    let corrected = |pick: fn(&SeriesData) -> &Vec<Option<f32>>| {
+        mean(
+            here.iter()
+                .filter_map(|(tr, d, i)| Some((tr.weight, tr.corrected(pick(d)[*i]?)))),
+        )
+    };
+    let (u, v) = here
+        .iter()
+        .filter_map(|(tr, d, i)| {
+            Some((
+                tr.weight * f64::from(d.wind[*i]?),
+                f64::from(d.dir[*i]?).to_radians(),
+            ))
+        })
+        .fold((0.0, 0.0), |(u, v), (w, rad)| {
+            (u + w * rad.sin(), v + w * rad.cos())
+        });
     let dir = (u.hypot(v) > 1e-6).then(|| (u.atan2(v).to_degrees().rem_euclid(360.0)) as f32);
     Value {
-        wind: mean(inputs, t, &weight, |d| &d.wind),
-        gust: mean(inputs, t, &weight, |d| &d.gust),
+        wind: corrected(|d| &d.wind),
+        gust: corrected(|d| &d.gust),
         dir,
-        temp: mean(inputs, t, &weight, |d| &d.temp),
-        rain: mean(inputs, t, &weight, |d| &d.rain),
-        cloud: mean(inputs, t, &weight, |d| &d.cloud),
+        temp: plain(|d| &d.temp),
+        rain: plain(|d| &d.rain),
+        cloud: plain(|d| &d.cloud),
     }
 }
 
-/// The mix as an hourly series over everything the inputs cover; `weight(model, t)`.
-pub fn series(inputs: &[(&str, &SeriesData)], weight: impl Fn(&str, i64) -> f64) -> SeriesData {
+/// The mix as an hourly series over everything the inputs cover; `trust(model, t)`.
+pub fn series(inputs: &[(&str, &SeriesData)], trust: impl Fn(&str, i64) -> Trust) -> SeriesData {
     let start = inputs.iter().map(|(_, d)| d.start).min();
     let end = inputs
         .iter()
@@ -75,7 +102,7 @@ pub fn series(inputs: &[(&str, &SeriesData)], weight: impl Fn(&str, i64) -> f64)
         ..SeriesData::default()
     };
     for t in (first..end).step_by(3_600) {
-        let v = at(inputs, t, |m| weight(m, t));
+        let v = at(inputs, t, |m| trust(m, t));
         out.wind.push(v.wind);
         out.gust.push(v.gust);
         out.dir.push(v.dir);
@@ -124,12 +151,15 @@ mod tests {
         let inputs = [("a", &a), ("b", &b)];
         // Equal weights: (10 + 20) / 2; 350° and 10° average to about north, not to 180°,
         // pulled towards the stronger wind from 10°.
-        let v = at(&inputs, 0, |_| 1.0);
+        let v = at(&inputs, 0, |_| Trust::PLAIN);
         assert_eq!(v.wind, Some(15.0));
         let d = v.dir.unwrap();
         assert!((0.0..10.0).contains(&d), "{d}");
         // 1/MAE²: a with MAE 1, b with MAE 2 → weights 1 and 0.25
-        let w = |m: &str| if m == "a" { 1.0 } else { 0.25 };
+        let w = |m: &str| Trust {
+            weight: if m == "a" { 1.0 } else { 0.25 },
+            bias: 0.0,
+        };
         assert_eq!(at(&inputs, 0, w).wind, Some(12.0));
         // Where only b has a value, the mix is b.
         let s = series(&inputs, |m, _| w(m));
@@ -139,9 +169,26 @@ mod tests {
     }
 
     #[test]
+    fn takes_off_what_a_model_is_usually_off_by() {
+        let mut a = data(0, &[14.0, 1.0], &[240.0, 240.0]);
+        a.gust = vec![Some(24.0); 2];
+        let b = data(0, &[9.0, 9.0], &[240.0, 240.0]);
+        // a forecasts 4 kn too much here, b 1 kn too little
+        let trust = |m: &str| Trust {
+            weight: 1.0,
+            bias: if m == "a" { 4.0 } else { -1.0 },
+        };
+        let v = at(&[("a", &a), ("b", &b)], 0, trust);
+        assert_eq!((v.wind, v.gust), (Some(10.0), Some(20.0)));
+        // Never below calm: (0 + 10) / 2; what is no wind stays as it is
+        let v = at(&[("a", &a), ("b", &b)], 3_600, trust);
+        assert_eq!((v.wind, v.temp), (Some(5.0), Some(10.0)));
+    }
+
+    #[test]
     fn no_inputs_no_series() {
-        assert!(series(&[], |_, _| 1.0).is_empty());
+        assert!(series(&[], |_, _| Trust::PLAIN).is_empty());
         let calm = data(0, &[0.0], &[0.0]);
-        assert_eq!(at(&[("a", &calm)], 0, |_| 1.0).dir, None);
+        assert_eq!(at(&[("a", &calm)], 0, |_| Trust::PLAIN).dir, None);
     }
 }
