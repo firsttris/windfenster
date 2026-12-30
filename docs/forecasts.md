@@ -46,12 +46,13 @@ places may use two thirds of it, at most 30 an hour and 100 a day per client
 
 ## The ten days
 
-- **Today and tomorrow:** hourly from 7 to 19 with a Super model, else every 3 hours.
+- **Today and tomorrow:** hourly from 7 to 19 with a Super model or the Mix, else every 3 hours.
 - **Days 3 to 7:** every 3 hours around the clock (8 columns).
 - **Days 8 to 10:** the same, marked *Trend*.
 
 Where the selected model does not reach, a global one fills in. A day it has only in part comes whole
-from another; for today and tomorrow the next Super model first (ICON-CH1 ends after 33 hours).
+from another; with a Super model selected, for today and tomorrow the next Super model first
+(ICON-CH1 ends after 33 hours).
 
 The **quick view** shows the days every 3 hours, with the main direction (mean of the wind vectors)
 and strongest wind while the sun is up (the whole day where it does not rise).

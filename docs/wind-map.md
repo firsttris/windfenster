@@ -31,7 +31,8 @@ flowchart LR
 | **ICON global** (DWD) | 13 km, triangles, put on 0.125° (2880 × 1441) | world | 78 h hourly, to 120 h 3-hourly | 00 and 12 UTC | ~1.1 GB download, ~1.5 GB on disk |
 | **ECMWF IFS** | 0.25° (1440 × 721) | world | 120 h, 3-hourly | 00, 06, 12, 18 UTC | ~115 MB download, ~220 MB on disk |
 
-- Each model has its own loop: every 10 minutes it fetches the hours of the newest run not yet on disk.
+- Every 10 minutes the server fetches, per model (ICON global in a loop of its own),
+  the hours of the newest run not yet on disk.
 - An hour is taken once wind *and* gust are listed (the DWD writes one variable at a time), or
   without gust once a later hour's gust is listed.
 - A bad file costs that hour, not the run; it is tried again in 10 minutes.

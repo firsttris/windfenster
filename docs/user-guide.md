@@ -53,7 +53,8 @@ Below it, from the top:
    - First the regional high-resolution models (hour by hour), then the global ones (every 3 hours)
      and the **Mix**, a weighted mean of all.
    - The page opens with the model the [ranking](forecasts.md#verification-and-ranking) picks, or
-     your spot's *Starting model*. The mark beside the model count says why.
+     your spot's *Starting model*. A mark beside the model count says why the app chose (none for
+     your *Starting model*).
    - *Models explained* says what each model is good for, and which to try first per area.
 4. **The ten-day forecast**.
 5. **Who hits here?** (stations): which model to believe.
@@ -66,7 +67,7 @@ Below it, from the top:
 
 ### The ten days at a glance
 
-![The forecast of Windfenster: the quick view with ten day tiles of three-hourly wind bars, gust ticks, main direction, model agreement and strongest wind; below it the day cards with wind bars, gusts, direction, measured values and TAF to compare, and the weather](screenshot-forecast.png)
+![The forecast of Windfenster: the quick view with ten day tiles of three-hourly wind bars, gust ticks, main direction, model agreement and strongest wind; below it the day cards with wind bars, gusts, direction, TAF and the weather](screenshot-forecast.png)
 
 One tile per day:
 

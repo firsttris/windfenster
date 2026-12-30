@@ -41,8 +41,8 @@ One Docker container, no cloud, no tracking, no API key.</p>
 ## Live wind, the TAF and the ten days
 
 Every METAR airport in the world and every DWD wind station, plus any point by map click or search:
-the live wind every 10 minutes, the airport forecast in plain words, the water level of the nearby
-river, and the ten days at a glance.
+the live wind (airports every 10 minutes, DWD stations every 30), the airport forecast in plain
+words, the water level of the nearby river, and the ten days at a glance.
 
 [Station and point pages](user-guide.md#station-and-point-pages)
 </div>
@@ -59,13 +59,13 @@ river, and the ten days at a glance.
 ## Is today's forecast holding?
 
 Three-hourly wind bars for ten days, then every day as a card: wind and gusts, direction and
-weather, hour by hour, with the measured wind and the TAF in the same table.
+weather, today and tomorrow hour by hour, with the TAF in the same table.
 
 [Station and point pages](user-guide.md#station-and-point-pages)
 </div>
 <div class="showcase-shot" markdown>
-![Ten-day wind forecast: quick view with three-hourly wind bars per day and day cards with wind, gusts, direction, measured values, TAF and weather](screenshot-forecast.png#only-light){ width="1440" height="1400" loading="lazy" }
-![Ten-day wind forecast: quick view with three-hourly wind bars per day and day cards with wind, gusts, direction, measured values, TAF and weather](screenshot-forecast-dark.png#only-dark){ width="1440" height="1400" loading="lazy" }
+![Ten-day wind forecast: quick view with three-hourly wind bars per day and day cards with wind, gusts, direction, TAF and weather](screenshot-forecast.png#only-light){ width="1440" height="1400" loading="lazy" }
+![Ten-day wind forecast: quick view with three-hourly wind bars per day and day cards with wind, gusts, direction, TAF and weather](screenshot-forecast-dark.png#only-dark){ width="1440" height="1400" loading="lazy" }
 </div>
 </div>
 

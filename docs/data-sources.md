@@ -15,7 +15,7 @@ each one with use, licence and credit.
 | Source | Used for | Licence, credit |
 |---|---|---|
 | [Open-Meteo](https://open-meteo.com/) | point forecasts, place search | CC BY 4.0, "Weather data by Open-Meteo.com"; free API non-commercial |
-| [DWD Open Data](https://opendata.dwd.de/) | wind stations (10-minute values), ICON-D2 and ICON global map fields, station archives for the statistics | CC BY 4.0, "Datenbasis: Deutscher Wetterdienst, eigene Berechnungen" |
+| [DWD Open Data](https://opendata.dwd.de/) | wind stations (10-minute values), ICON-D2 and ICON global map fields, station archives for the statistics, ICON-D2 and ICON-EU forecasts (through Open-Meteo) | CC BY 4.0, "Datenbasis: Deutscher Wetterdienst, eigene Berechnungen" |
 | [ECMWF open data](https://www.ecmwf.int/en/forecasts/datasets/open-data) | global wind fields (its Google Cloud copy when data.ecmwf.int is busy), ECMWF forecasts | CC BY 4.0, "© ECMWF" |
 | [Météo-France](https://meteofrance.fr/) | AROME (through Open-Meteo) | [Licence Ouverte (Etalab)](https://donneespubliques.meteofrance.fr/?fond=dossier&id_dossier=1) |
 | [DMI](https://www.dmi.dk/) | HARMONIE (through Open-Meteo) | CC BY 4.0 |

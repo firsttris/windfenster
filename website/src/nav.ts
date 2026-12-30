@@ -10,7 +10,7 @@ export const nav: Nav = [
   ['user-guide', 'User guide', 'Benutzen'],
   ['installation', 'Installation', 'Installation'],
   ['configuration', 'Configuration', 'Konfiguration'],
-  ['admin', 'The admin page', 'Admin-Seite'],
+  ['admin', 'The admin page', 'Verwaltung'],
   {
     label: ['How it works', 'So funktioniert es'],
     items: [

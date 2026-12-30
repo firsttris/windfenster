@@ -57,7 +57,7 @@ on desktop and phone, installable as an app.
 
 - **Know which model to trust**: every model is checked against the station's measurements every
   hour; the page opens with the one that was closest there in the last 30 days
-- **Forecast and TAF hour by hour, what was measured right with them**: see at a glance whether
+- **Forecast and TAF together, the measurements on the same page**: see whether
   today's forecast is holding
 - **A wind map that is fine where it matters**: ICON-D2 at 2.2 km blended into ICON global and ECMWF
   without an edge, worldwide, five days ahead
@@ -73,7 +73,7 @@ In short per area; the details are on the linked page of the [documentation](htt
 | 🌬️ [Station and point pages](https://firsttris.github.io/windfenster/user-guide.html#station-and-point-pages) | Every METAR airport in the world and every DWD wind station, plus any point by map click or [search](https://firsttris.github.io/windfenster/user-guide.html#finding-a-place); first of all when it blows in the next three days; the stations [near you](https://firsttris.github.io/windfenster/user-guide.html#finding-a-place); the ten days as three-hourly wind bars with gusts, main direction and the models' agreement; day cards hour by hour |
 | 🧮 [Forecasts and models](https://firsttris.github.io/windfenster/forecasts.html) | Ten models (ICON-D2, ICON-CH1, ICON-CH2, ICON-2I, AROME, HARMONIE, ICON-EU, ECMWF, UKMO, GFS) and the [Windfenster mix](https://firsttris.github.io/windfenster/forecasts.html#the-windfenster-mix), weighted by how well each model hit at the station |
 | 🎯 [Verification and ranking](https://firsttris.github.io/windfenster/forecasts.html#verification-and-ranking) | Model ranking per station ("Who hits here?") and automatic model choice from 30 days of verification |
-| 📈 [Measurements](https://firsttris.github.io/windfenster/measurements.html) | Live wind every 10 minutes, the raw METAR translated, the [TAF in plain words](https://firsttris.github.io/windfenster/measurements.html#taf), the last ten days and [ten years of wind statistics](https://firsttris.github.io/windfenster/measurements.html#wind-statistics) per month (wind rose, windy days) |
+| 📈 [Measurements](https://firsttris.github.io/windfenster/measurements.html) | Live wind (airports every 10 minutes, DWD stations every 30), the raw METAR translated, the [TAF in plain words](https://firsttris.github.io/windfenster/measurements.html#taf), the last ten days and [ten years of wind statistics](https://firsttris.github.io/windfenster/measurements.html#wind-statistics) per month (wind rose, windy days) |
 | 🌊 [Water gauges](https://firsttris.github.io/windfenster/measurements.html#water-gauges-pegelonline) | Water levels from PEGELONLINE and the estimated current on the Rhine |
 | 🗺️ [Wind map](https://firsttris.github.io/windfenster/wind-map.html) | Three models at once, the finest on top, blended without seams; WebGL particles that move with the map; wind or gusts in the Windfinder scale; stations with their live wind, timeline, shareable links |
 | 🧭 [Basemap and relief](https://firsttris.github.io/windfenster/basemap.html) | From OpenStreetMap and Mapterhorn, cut by the server itself: no map service, no key |
@@ -100,7 +100,7 @@ models by it ([Verification and ranking](https://firsttris.github.io/windfenster
     <td colspan="2"><a href="docs/screenshot-station.png?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-station-dark.png"><img src="docs/screenshot-station.png" alt="Station page of Karlsruhe Baden-Baden Airport: model chips, live METAR wind of 16 knots with gusts, the Rhine's water level, model agreement and the airport forecast (TAF) in plain words"></picture></a><br><sub><b>Station page</b>: live wind, water level, model agreement and the TAF in plain words</sub></td>
   </tr>
   <tr>
-    <td width="50%"><a href="docs/screenshot-forecast.png?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-forecast-dark.png"><img src="docs/screenshot-forecast.png" alt="Ten-day wind forecast: quick view with three-hourly wind bars per day and day cards with wind, gusts, direction, measured values, TAF and weather"></picture></a><br><sub><b>Ten days</b>: three-hourly wind bars and day cards with measured values and TAF</sub></td>
+    <td width="50%"><a href="docs/screenshot-forecast.png?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-forecast-dark.png"><img src="docs/screenshot-forecast.png" alt="Ten-day wind forecast: quick view with three-hourly wind bars per day and day cards with wind, gusts, direction, TAF and weather"></picture></a><br><sub><b>Ten days</b>: three-hourly wind bars and day cards with the TAF</sub></td>
     <td width="50%"><a href="docs/screenshot-models.png?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-models-dark.png"><img src="docs/screenshot-models.png" alt="Weather models compared with the measured wind at the station, and the model ranking card"></picture></a><br><sub><b>Models compared</b>: against the measured wind, with the ranking</sub></td>
   </tr>
   <tr>
@@ -120,7 +120,7 @@ their own server.
 
 | | What it is | Where Windfenster differs |
 |---|---|---|
-| [Windfinder](https://www.windfinder.com/) | Wind forecasts and live stations, app and website | Open source and self-hosted; shows which model was right at each station; measured and TAF in the forecast table |
+| [Windfinder](https://www.windfinder.com/) | Wind forecasts and live stations, app and website | Open source and self-hosted; shows which model was right at each station; TAF in the forecast table, measurements on the same page |
 | [Windy](https://www.windy.com/) | Weather map with many models and layers | Focused on wind for water sports; ICON-D2 blended into the global models; spot alarms with your gear |
 | [Windguru](https://www.windguru.cz/) | Forecast tables per spot | Model ranking from verification instead of choosing by hand; live wind and history next to it |
 | [Open-Meteo](https://open-meteo.com/) | Open weather API | Windfenster is an app on top of it, adding measurements, verification, a map and alarms |
@@ -210,7 +210,7 @@ particles' place. More in the [FAQ](https://firsttris.github.io/windfenster/faq.
 <details>
 <summary><b>Where does the data come from, and is it up to date?</b></summary>
 
-Measurements every 10 minutes (METAR, DWD), TAFs every 30, forecasts after every new model run, the
+Measurements every 10 minutes (METAR) or 30 (DWD), TAFs every 30, forecasts after every new model run, the
 map's fields every 10 minutes as the weather services publish them. Weather data by
 [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), [DWD Open Data](https://opendata.dwd.de/) (CC BY 4.0) and
 [ECMWF open data](https://www.ecmwf.int/en/forecasts/datasets/open-data) (CC BY 4.0); METAR and TAF from the

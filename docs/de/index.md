@@ -34,7 +34,7 @@ hide:
 
 ## Live-Wind, TAF und die zehn Tage { #live-wind-the-taf-and-the-ten-days }
 
-Jeder METAR-Flughafen der Welt und jede Windstation des DWD, dazu jeder Punkt per Klick auf die Karte oder Suche: der Live-Wind alle 10 Minuten, die Flughafen-Vorhersage in Klartext, der Pegel des nahen Flusses und die zehn Tage auf einen Blick.
+Jeder METAR-Flughafen der Welt und jede Windstation des DWD, dazu jeder Punkt per Klick auf die Karte oder Suche: der Live-Wind (Flughäfen alle 10 Minuten, DWD-Stationen alle 30), die Flughafen-Vorhersage in Klartext, der Pegel des nahen Flusses und die zehn Tage auf einen Blick.
 
 [Stations- und Punktseiten](../user-guide.md#station-and-point-pages)
 </div>
@@ -50,13 +50,13 @@ Jeder METAR-Flughafen der Welt und jede Windstation des DWD, dazu jeder Punkt pe
 
 ## Hält die Vorhersage von heute? { #is-todays-forecast-holding }
 
-Windbalken im Drei-Stunden-Takt für zehn Tage, darunter jeder Tag als Karte: Wind und Böen, Richtung und Wetter, Stunde für Stunde, mit gemessenem Wind und TAF in derselben Tabelle.
+Windbalken im Drei-Stunden-Takt für zehn Tage, darunter jeder Tag als Karte: Wind und Böen, Richtung und Wetter, heute und morgen Stunde für Stunde, mit dem TAF in derselben Tabelle.
 
 [Stations- und Punktseiten](../user-guide.md#station-and-point-pages)
 </div>
 <div class="showcase-shot" markdown>
-![Zehn-Tage-Windvorhersage: Schnellansicht mit Windbalken im Drei-Stunden-Takt je Tag und Tageskarten mit Wind, Böen, Richtung, Messwerten, TAF und Wetter](../screenshot-forecast.png#only-light){ width="1440" height="1400" loading="lazy" }
-![Zehn-Tage-Windvorhersage: Schnellansicht mit Windbalken im Drei-Stunden-Takt je Tag und Tageskarten mit Wind, Böen, Richtung, Messwerten, TAF und Wetter](../screenshot-forecast-dark.png#only-dark){ width="1440" height="1400" loading="lazy" }
+![Zehn-Tage-Windvorhersage: Schnellansicht mit Windbalken im Drei-Stunden-Takt je Tag und Tageskarten mit Wind, Böen, Richtung, TAF und Wetter](../screenshot-forecast.png#only-light){ width="1440" height="1400" loading="lazy" }
+![Zehn-Tage-Windvorhersage: Schnellansicht mit Windbalken im Drei-Stunden-Takt je Tag und Tageskarten mit Wind, Böen, Richtung, TAF und Wetter](../screenshot-forecast-dark.png#only-dark){ width="1440" height="1400" loading="lazy" }
 </div>
 </div>
 

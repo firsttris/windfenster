@@ -40,7 +40,7 @@ Die verlinkten Seiten sind auf Englisch.
 - **[FAQ](../faq.md)**: kurze Antworten auf häufige Fragen.
 - **[Installation](../installation.md)**: eine eigene Instanz betreiben.
 - **[Konfiguration](../configuration.md)**: alle Einstellungen.
-- **[Admin-Seite](../admin.md)**: Aufgaben, Limits, Konten und Sicherung.
+- **[Verwaltung](../admin.md)**: Aufgaben, Limits, Konten und Sicherung.
 - **[Datenquellen](../data-sources.md)**: woher die Daten kommen und unter welcher Lizenz.
 
 </div>
