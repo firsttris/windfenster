@@ -1,15 +1,14 @@
 ---
-description: Windfenster's JSON API - stations, points, forecasts, live measurements, history, statistics, water gauges, the wind map's data, accounts, spots, gear and alarms.
+description: Windfenster's JSON API - stations, forecasts, live measurements, water gauges, the wind map, accounts, spots, gear and alarms.
 ---
 
 # API
 
-The web app uses a JSON API under `/api`; you can use it too. Wind is always in **knots**, times
-are **Unix seconds**, places are on the 0.01° grid. The types are Rust structs exported to
-TypeScript in [`web/src/bindings`](https://github.com/firsttris/windfenster/tree/main/web/src/bindings):
-that folder is the exact schema of every answer.
+Use the same JSON API under `/api` as the web app. Wind is in **knots**, times are
+**Unix seconds**, places are on the 0.01° grid. The exact schema of every answer is in
+[`web/src/bindings`](https://github.com/firsttris/windfenster/tree/main/web/src/bindings).
 
-The API never sends prose. An error is an HTTP status and a code, e.g.
+The API never sends prose. An error is an HTTP status and a code:
 
 ```json
 { "code": "invalid_coordinates" }
@@ -22,7 +21,7 @@ The API never sends prose. An error is an HTTP status and a code, e.g.
 
 | Method and path | Gives |
 |---|---|
-| `GET /api/health` | version, schema version and number of stations |
+| `GET /api/health` | version, schema version, numbers of stations, models and model runs |
 | `GET /api/models` | the models with resolution, area, reach and runs |
 | `GET /api/stations?q=…&lang=de` | search: stations by name or code, places by name, coordinates |
 | `GET /api/stations/{slug}` | a station with its forecast of every model and its ranking |
@@ -40,21 +39,21 @@ curl -s 'http://localhost:8080/api/point?lat=48.78&lon=8.08' | jq '.forecast.mod
 
 | Method and path | Gives |
 |---|---|
-| `GET /api/map` | the hours on offer per model, their areas, the basemap's and relief's extent |
-| `GET /api/map/{model}/{run}/{step}.png`, `.json` | one hour's texture and its meta |
-| `GET /api/map/{model}/{run}/{step}/{w}_{s}_{e}_{n}.png`, `.json` | a piece of ICON global |
-| `GET /api/map/series?lat=…&lon=…` | wind, gusts and direction at a place over every hour |
+| `GET /api/map` | every hour on offer, each from the newest run that has it, per model with its area and whether it comes in pieces; the basemap's and relief's extent |
+| `GET /api/map/{model}/{run}/{step}.png`, `.json` | one hour's [texture and its meta](wind-map.md#from-grib2-to-a-texture) (immutable, cached for good) |
+| `GET /api/map/{model}/{run}/{step}/{w}_{s}_{e}_{n}.png`, `.json` | [a piece of ICON global](wind-map.md#icon-global-from-triangles-to-a-grid) |
+| `GET /api/map/series?lat=…&lon=…` | wind, gusts and direction at a place over every hour, finest model first |
 | `GET /api/outlook?lat=…&lon=…&station=…&model=…` | a spot's hours with the model its page opens with, from the stored forecasts, else from the map |
 | `GET /api/map/stations` | station pins with their latest measured wind |
 | `GET /api/map/gauges` | gauge pins with their level and state |
 | `GET /api/map/basemap/{z}/{x}/{y}` | a basemap vector tile (MVT) |
 | `GET /api/map/basemap.pmtiles`, `/api/map/terrain.pmtiles` | the basemap and relief archives, by byte range |
 
-How these are made: [The wind map](wind-map.md#the-api).
+How these are made: [The wind map](wind-map.md).
 
 ## Accounts
 
-Signed-in requests carry the session cookie the sign-in sets (HTTP-only, half a year).
+Signing in sets a session cookie (HTTP-only, half a year); signed-in requests carry it.
 
 | Method and path | Does |
 |---|---|
@@ -70,6 +69,8 @@ Signed-in requests carry the session cookie the sign-in sets (HTTP-only, half a 
 | `POST /api/auth/signout` | sign out |
 | `GET`, `PATCH`, `DELETE /api/me` | the account: read, rename, delete |
 | `PUT /api/me/password` | set or change the password |
+| `POST /api/me/email/confirm` | send the account's address a confirmation link |
+| `POST /api/auth/email/confirm` | confirm the address with the link's token |
 
 ## Spots, gear and alarms
 
@@ -92,13 +93,13 @@ Signed-in requests carry the session cookie the sign-in sets (HTTP-only, half a 
 | `GET /api/site` | whether accounts can be made (`open`, `invite`, `closed`), the notice, whether there is a legal notice and a privacy policy |
 | `GET /api/site/imprint`, `/api/site/privacy` | their text |
 
-Under `/api/admin` the admin page's requests answer admins only (`403 forbidden` else):
+Requests under `/api/admin` answer admins only (`403 forbidden` otherwise):
 `overview`, `tasks/{id}/run`, `settings` and `settings/{key}`, `map` (with `renew`, `cancel`,
 `postpone`, `spots`, `spots/pinned`, `leftovers`), `forecasts`, `measurements`,
 `stats/{station}/retry`, `users` (with `role`, `disable`, `enable`, `signout`, `export`,
 `confirm-email`), `invites`, `alarms` and `alarms/test-mail`, `storage` (with `vacuum`, `prune`,
-`backup`, `push-key`), `system` and `system/caches/clear`, `log` and `log/lines`. They change with
-the admin page; see [The admin page](admin.md).
+`backup`, `push-key`), `system` and `system/caches/clear`, `log` and `log/lines`. See
+[The admin page](admin.md).
 
 ## Pages
 
