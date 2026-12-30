@@ -16,7 +16,7 @@ Windy: one Docker container, no cloud, no tracking, no API key.
 [![CI](https://github.com/firsttris/windfenster/actions/workflows/ci.yml/badge.svg)](https://github.com/firsttris/windfenster/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/firsttris/windfenster?logo=github&label=release)](https://github.com/firsttris/windfenster/releases/latest)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-[![Docs](https://img.shields.io/badge/docs-firsttris.github.io%2Fwindfenster-4f46e5?logo=zensical&logoColor=white)](https://firsttris.github.io/windfenster/)
+[![Docs](https://img.shields.io/badge/docs-firsttris.github.io%2Fwindfenster-4f46e5?logo=astro&logoColor=white)](https://firsttris.github.io/windfenster/)
 [![Docker pulls](https://img.shields.io/docker/pulls/tristanteu/windfenster?logo=docker&logoColor=white)](https://hub.docker.com/r/tristanteu/windfenster)
 [![Image Size](https://img.shields.io/docker/image-size/tristanteu/windfenster/latest?logo=docker&logoColor=white&label=image)](https://hub.docker.com/r/tristanteu/windfenster)
 [![Platforms](https://img.shields.io/badge/platform-amd64%20%7C%20arm64-lightgrey)](https://hub.docker.com/r/tristanteu/windfenster/tags)
@@ -32,7 +32,7 @@ Windy: one Docker container, no cloud, no tracking, no API key.
 
 🤖 **Let an agent set it up**: give Claude Code or another coding agent this repository and SSH access to your server, see [Quick start](#quick-start)
 
-<sub>Deutsch: Windfenster ist eine selbst gehostete Open-Source-Windvorhersage mit Live-Windkarte für Kitesurfen, Windsurfen und Wingfoilen: gemessener Wind, zehn Wettermodelle und für jede Station das Modell, das dort am besten traf. Die App gibt es auf Deutsch und Englisch, die [Dokumentation](https://firsttris.github.io/windfenster/) auf Englisch.</sub>
+<sub>Deutsch: Windfenster ist eine selbst gehostete Open-Source-Windvorhersage mit Live-Windkarte für Kitesurfen, Windsurfen und Wingfoilen: gemessener Wind, zehn Wettermodelle und für jede Station das Modell, das dort am besten traf. Die App gibt es auf Deutsch und Englisch, die [Dokumentation](https://firsttris.github.io/windfenster/) auf Englisch, Startseite und Übersicht auch auf Deutsch.</sub>
 
 </div>
 

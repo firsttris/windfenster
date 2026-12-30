@@ -2,7 +2,7 @@
 
 ## Documentation
 
-- The documentation is in `docs/` (Zensical, <https://firsttris.github.io/windfenster/>).
+- The documentation is in `docs/` (<https://firsttris.github.io/windfenster/>, built in `website/`).
   Read the pages that touch the change before starting: `architecture.md` for how the pieces fit,
   `wind-map.md` and `basemap.md` for the map, `forecasts.md` and `measurements.md` for the data.
   Links in the README and the docs point to the GitHub Pages site, not to `docs/*.md`.
@@ -11,6 +11,8 @@
   items, write down every decision that changes it (data model, sources, stack).
 - The mockup, the reference for look and flow: https://claude.ai/artifact/6JLKw5J5fu7dGV8L4ZLvrx
   (station page desktop and mobile, alarm set-up, lock screen, wind map).
+- As much as needed, as little as possible; start page and overview in English and German (`docs/de/`) in
+  the same pull request; run the skill `docs-review` on every change to Markdown.
 - `README.md` sells and gets people started (firsttris/workflows `templates/README.template.md`);
   details belong in the docs.
 
@@ -56,7 +58,7 @@ bun run test
 bun run build
 cargo build -p windfenster
 bun run e2e     # browser tests on Bun (bun --bun playwright test): map shaders and the whole app; PW_CHROMIUM=… for another Chromium
-zensical build --strict  # when docs/, overrides/ or mkdocs.yml changed
+(cd website && bun run build && bun run typecheck && bun run check:dist)  # when docs/ or website/ changed
 ```
 
 CI runs on the newest stable Rust, which can bring new clippy lints: run clippy with
