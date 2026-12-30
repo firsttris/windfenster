@@ -1,80 +1,73 @@
 ---
-description: Accounts with passkeys or e-mail and password, saved spots with their wind directions, your kites and wings, and wind alarms by Web Push and e-mail in Windfenster.
+description: Save your spots, enter your kites and wings, and get wind alarms by push message or e-mail. Sign in with a passkey or a password.
 ---
 
 # Accounts, spots and alarms
 
-Forecasts, the map and every station work without an account. Spots and
-gear work without one too and stay in the browser; with an account they are on every device, and
-alarms can reach you. What the browser kept moves to the account at the sign-in.
+Forecasts, the map and every station work without an account, as do spots and gear, which then stay
+in your browser. With an account they are on every device, and alarms can reach you. At the sign-in
+the browser's spots move to the account, and its gear if the account has none.
 
 ## Signing in
 
-Signing in works with a passkey (WebAuthn, [webauthn-rs](https://github.com/kanidm/webauthn-rs)
-on the server, OpenSSL built into the binary) or with e-mail and password (Argon2id, at most
-ten attempts per address in 15 minutes, counted before the check so parallel guesses count too).
-Alarm e-mails go only to an address confirmed by the link the server sends to it; the link opens
-a page that confirms with a button, so a mail scanner opening links confirms nothing. Sign-up (open by default; an admin can make it by invitation or close it, see
-[the admin page](admin.md#users)) asks for a name and then either a
-passkey or an address and a password (at least 10 characters); either can be added later on the
-account page. The account page lists the passkeys, each named after the browser and system it
-was added with (read from the User-Agent then; passkeys added before show as "Passkey") or by
-the user, with when it was added and last used. One no longer wanted (a lost phone, a password
-manager given up) can be removed there, except the last way in: the last passkey of an account
-without a password stays. A removed passkey stays on its device until deleted there, but no
-longer signs in. Sessions already open are not tied to a passkey; *Sign out on other devices*
-ends every session of the account but the current one. Passkeys are made discoverable, so the browser offers them in the sign-in field
-by itself. They belong to the domain of `WF_PUBLIC_URL`; changing the domain later makes them
-useless, so set it before the first sign-up. A session is a random token in an HTTP-only cookie
-(half a year, renewed while used; only its SHA-256 is stored); sessions and confirmation links that ran
-out are deleted every hour.
+- **Sign up** with your name and a passkey, or e-mail and a password (at least 10 characters). Add the
+  other later on the account page. Sign-up is open by default; an admin can
+  limit it to invitations or close it
+  ([admin page](admin.md#users)).
+- **Passkey:** the browser offers it in the sign-in field.
+- **Password:** at most ten attempts per address in 15 minutes.
+- **Alarm e-mails** go only to an address you confirmed with the button behind the link sent to it.
+
+> [!WARNING]
+> Passkeys belong to the domain of `WF_PUBLIC_URL`. Changing the domain makes them useless, so set it
+> before the first sign-up.
+
+On the account page you see when each passkey was added and last used, and can rename or remove it.
+The last passkey of an account without a password stays. A removed one no longer signs in, but stays
+on its device until you delete it there.
+
+> [!WARNING]
+> Lost a device? Removing its passkey does not end its sessions: use *Sign out on other devices*, which
+> ends every session but the current one.
+
+<details>
+<summary>For developers</summary>
+
+Passkeys use [webauthn-rs](https://github.com/kanidm/webauthn-rs), passwords Argon2id. A session is an
+HTTP-only cookie, half a year, renewed while used; only its SHA-256 is stored.
+
+</details>
 
 ## Spots
 
-A spot is a saved station or point with your own name and, optionally, the **wind directions
-that work there** (a sector, clockwise from one compass point to another). Up to 100 per account.
-Without an account they stay in this browser (`localStorage`); at the sign-in those the account does
-not have yet go to it and leave the browser.
-The start page shows each spot at a glance, with nothing to set: the wind measured there now
-(stations), the coming days as one band in the wind scale's colours (hours
-from directions that do not work there faded) and the strongest hour by daylight. The forecast's
-quick view marks the hours that work at the spot.
+A spot is a saved station or point with your own name and, optionally, the **wind directions that
+work there** (clockwise from one compass point to another). Up to 100 per account.
+
+The start page shows for each spot the wind measured now (stations), the coming days as a band in the
+wind scale's colours (wrong directions faded) and the strongest hour by daylight. The quick view marks
+the hours that work.
 
 ## My gear
 
-Under *My gear* (`/gear`) a user enters each kite, wing, windsurf sail and parawing with
-the mean wind (kn) they ride it in, or starts from a template per kind and level (rough values
-for about 80 kg). The day cards then have a row with what fits each hour (the piece whose
-range the wind sits in most centrally, marked when the gusts go past its top), and the spot
-cards name it for the strongest hour. Signed in, the list is kept on the server; without an
-account in the browser, and it moves to the account at the first sign-in.
+Under *My gear* (`/gear`), enter your kites, wings, sails and parawings with the mean wind (kn) you
+ride each in, or start from a template (rough values for about 80 kg).
+
+Day cards then show the piece that fits each hour (the one whose range the wind sits in most
+centrally, marked when gusts go past its top); spot cards name it for the strongest hour.
 
 ## Alarms
 
-Each saved spot has a bell for its alarm: from how much mean wind, up to which gusts (any, unless set), optionally only hours some
-piece of "Mein Material" fits, told ahead from the forecast (the best window of each day, today and
-tomorrow or up to three days ahead, at least two hours in a row, from the spot's directions, in daylight; again when it
-moves by two hours or 4 kn, and when it falls through, but past tomorrow only once, changes from the day before on; one that began before 7 is told at 7 if two
-hours of it are left) and/or live when the station measures it
-twice in a row (once a day); nothing goes out between 21 and 7 local time. The server checks
-every alarm every ten minutes against the spot's forecast and the latest measurements, and
-sends push messages (Web Push with its own VAPID key, `vapid.pem` in the data directory, made on
-first start; keep it with the database, a new key makes every browser subscribe again) and
-e-mails when `WF_SMTP_URL` and `WF_MAIL_FROM` are set. Messages are written in the user's
-language, time zone and wind unit. Push works on Android and desktop browsers right away, on an
-iPhone or iPad once Windfenster is added to the home screen (iOS 16.4 and later); the account
-page turns it on per device and sends a test.
+Press the bell on a saved spot. Set from how much mean wind, up to which gusts (any, unless set) and,
+if you like, only hours your gear fits. Then choose:
 
-The server posts push messages only to the browsers' push services (Google's for Chrome, Edge,
-Opera, Samsung Internet and Brave, Mozilla's for Firefox, Apple's for Safari, Microsoft's for old
-Edge), follows no redirect and keeps at most ten browsers per account. Any other address is
-refused: otherwise a signed-in user could make the server post into the network it runs in.
+- **Heads-up from the forecast:** the best window of each day, today and tomorrow or up to 2 or 3 days
+  ahead. A window is at least two hours in a row, from the spot's directions, in daylight. You hear
+  again when it moves by two hours or 4 kn, or falls through (past tomorrow only once, changes from the
+  day before on).
+- **As soon as the station measures it** (stations only): twice in a row, once a day.
 
-The start page and the alarms speak with the model the spot's page opens with: the spot's own
-starting model, else the mix or the station's best model, else the default order
-([Verification and ranking](forecasts.md#verification-and-ranking)). They read the forecasts
-already stored and never ask Open-Meteo: a spot nobody opened for a week gets no new runs, and its
-hours then come from the wind map's fields (ICON-D2, ICON global, ECMWF).
+Nothing goes out between 21 and 7 your time; a window begun before 7 is told at 7 if two hours are
+left.
 
 ```mermaid
 flowchart LR
@@ -85,5 +78,28 @@ flowchart LR
   Q -->|yes| S[Web Push<br>and e-mail]
 ```
 
-Messages are written in the user's language, time zone and wind unit. Push needs HTTPS (or
-`localhost`); e-mail needs [`WF_SMTP_URL` and `WF_MAIL_FROM`](configuration.md#e-mail-for-alarms).
+Messages come in your language, time zone and wind unit:
+
+- **Push** needs HTTPS (or `localhost`). Turn it on per device on the account page, and send a test
+  there. It works on Android and desktop right away; an iPhone or iPad (iOS 16.4 and later) first needs
+  Windfenster on the home screen.
+- **E-mail** needs [`WF_SMTP_URL` and `WF_MAIL_FROM`](configuration.md#e-mail-for-alarms).
+
+> [!WARNING]
+> Operators: keep `vapid.pem` (data directory, made on first start) with the database. With a new key
+> every browser has to subscribe again.
+
+Start page and alarms use the model the spot's page opens with: the spot's own, else the
+mix or the station's best model, else the default order
+([Verification and ranking](forecasts.md#verification-and-ranking)).
+
+<details>
+<summary>For developers</summary>
+
+- They read stored forecasts only, never Open-Meteo. A spot nobody opened for a week gets no new runs;
+  its hours then come from the wind map's fields (ICON-D2, ICON global, ECMWF).
+- Push goes only to the browsers' push services (Google's, Mozilla's, Apple's, Microsoft's), follows no
+  redirect and keeps at most ten browsers per account. Any other address is refused, so that nobody can
+  make the server post into its own network.
+
+</details>
