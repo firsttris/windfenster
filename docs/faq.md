@@ -6,68 +6,68 @@ description: Questions about Windfenster - an open-source alternative to Windfin
 
 ## Is there an open-source alternative to Windfinder and Windy?
 
-Yes, Windfenster: a wind forecast with measured wind, a model ranking per station and an animated
-wind map, under the AGPL, to run on your own server. It does not copy their data: everything comes
-from open sources ([Data sources](data-sources.md)).
+Yes, Windfenster: AGPL-licensed, on your own server, with open [data sources](data-sources.md)
+rather than Windfinder's or Windy's data.
 
 ## How is Windfenster different from Windfinder and Windy?
 
-- It shows **which model was right** at each station: every model is checked against the
-  measurements every hour, and the page opens with the best one there
-  ([Forecasts and models](forecasts.md#verification-and-ranking)).
-- **Forecast and TAF hour by hour, the measurements on the same page**, so you see at a glance
-  whether the forecast is holding today.
-- The map blends **ICON-D2 at 2.2 km** into the global models without an edge, and at town zoom
-  the particles keep the wind's colours.
-- **Your gear and your spot's directions** turn the forecast into "it works from 14 to 17".
-- It runs on your own server, without tracking or ads.
+- **Which model was right:** checked hourly at each station. From 14 days on, the page opens with
+  the best one ([how](forecasts.md#verification-and-ranking)).
+- **Forecast, TAF and measurements on one page**, so you see whether the forecast holds today.
+- **Fine map:** ICON-D2 at 2.2 km blends into the global models; town zoom keeps the wind's colours.
+- **Your gear and spot directions** give answers like "it works from 14 to 17".
+- **No tracking, no ads.**
 
 ## Can I self-host it, for free?
 
-Yes. One Docker container ([Installation](installation.md)), on amd64 or arm64, about 6 GB of disk
-with the defaults. The free Open-Meteo API is for non-commercial use; commercially you need an
-Open-Meteo subscription or your own Open-Meteo.
+Yes: one Docker container on amd64 or arm64, about 6 GB of disk with the defaults
+([Installation](installation.md)).
+
+> [!WARNING]
+> The free Open-Meteo API is for non-commercial use only. Commercial use needs an Open-Meteo
+> subscription or your own Open-Meteo.
 
 ## Which weather models does it use?
 
-ICON-D2, ICON-CH1, ICON-CH2, ICON-2I, AROME and HARMONIE (1–2.2 km, Europe), ICON-EU (7 km, Europe
-and the Mediterranean) and ECMWF IFS, UKMO Global and GFS (worldwide) for the forecast pages;
-ICON-D2, ICON global and ECMWF IFS on the map. Plus the Windfenster mix, weighted by how well each
-model hit at the station.
+- **Regional** (1–2.2 km, Europe): ICON-D2, ICON-CH1, ICON-CH2, ICON-2I, AROME, HARMONIE.
+- **Europe and the Mediterranean** (7 km): ICON-EU.
+- **Worldwide:** ECMWF IFS, UKMO Global, GFS.
+- **Mix:** all of them, weighted by how well each hit at the station.
+- **Wind map:** ICON-D2, ICON global, ECMWF IFS.
 
 ## Does it work outside Germany?
 
-Yes: the map and the global models cover the world, and every airport that sends METAR reports is a
-station. The regional models (ICON-D2, ICON-CH1, ICON-CH2, ICON-2I, AROME, HARMONIE, ICON-EU) and
-the DWD's wind stations are European; water gauges are German rivers.
+Yes: the map, the global models and every airport with METAR reports, worldwide. Regional models,
+ICON-EU and DWD wind stations are European only; water gauges are on German rivers.
 
 ## How do I run my server without editing files?
 
-On the [admin page](admin.md): what the background tasks and data sources are doing, the
-Open-Meteo budget, when the map's basemap and relief are downloaded, the models and limits,
-accounts and sign-up, backups and the log. The first admin is made once on the server with
-`windfenster admin you@example.org`; settings the environment sets stay locked there.
+On the [admin page](admin.md): data sources, Open-Meteo budget, map downloads, models, accounts,
+sign-up, backups and log. Make the first admin [on the server](admin.md#the-first-admin) with
+`windfenster admin you@example.org`. Settings set by the environment stay locked there.
 
 ## Can I get a wind alarm for my kite spot?
 
-Yes. Save the spot with the wind directions that work there, enter your kites or wings, and set
-the alarm: Windfenster tells you ahead from the forecast and/or when the station measures it, by
-push (Android, desktop, iPhone from the home screen) and e-mail ([Alarms](accounts.md#alarms)).
+Yes: save the spot with its wind directions, enter your kites or wings and set the alarm. It tells
+you from the forecast and/or when the station measures the wind, by push (Android, desktop, iPhone
+from the home screen) and e-mail ([Alarms](accounts.md#alarms)).
 
 ## Why does the map look coarse when I zoom in?
 
-The basemap is only as deep as the server cut it: Europe to zoom 8 by default, full detail 20 km
-around stations and places people opened. Raise `WF_BASEMAP_ZOOM`, or cut your own area deeper
-([The basemap and relief](basemap.md#changing-the-depth)).
+By default the server cuts the basemap for Europe to zoom 8, in full detail 20 km around stations
+and opened places. Raise `WF_BASEMAP_ZOOM` or
+[cut your own area deeper](basemap.md#changing-the-depth).
 
 ## Why do I see no particles on the map?
 
-The map needs WebGL2. On older versions, Chrome and Brave on Linux with an AMD card showed no
-particles (a driver reads textures at too low precision); that is fixed from v0.1.6. With
-*reduce motion* set in the system, arrows that stand still take the particles' place.
+- The map needs WebGL2.
+- Chrome and Brave on Linux with an AMD card: update Windfenster to v0.1.6 or newer.
+- With *reduce motion* set in the system, still arrows replace the particles.
 
 ## Where does the data come from, and is it up to date?
 
-Measurements every 10 minutes (METAR, DWD), TAFs every 30, forecasts after every new model run,
-the map's fields every 10 minutes as the weather services publish them. Every source and its
-licence: [Data sources](data-sources.md).
+- **METAR** every 10 minutes, **DWD measurements and TAFs** every 30.
+- **Forecasts** after every new model run.
+- **Wind map** checked every 10 minutes, as the weather services publish.
+
+Sources and licences: [Data sources](data-sources.md).
