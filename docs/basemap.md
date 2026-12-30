@@ -1,5 +1,5 @@
 ---
-description: How Windfenster cuts its own vector basemap from OpenStreetMap (Protomaps) and its relief from Mapterhorn, which zoom levels cost how much disk, and how to change them.
+description: How Windfenster cuts its own basemap from OpenStreetMap and its relief from Mapterhorn, what the zoom levels cost in disk space, and how to change them.
 ---
 
 # The basemap and relief
