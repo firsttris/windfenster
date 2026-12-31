@@ -204,7 +204,7 @@ struct ServeArgs {
     /// requested.
     #[arg(long, env = "WF_SCHEDULER", default_value_t = true, action = clap::ArgAction::Set)]
     scheduler: bool,
-    /// The wind map: fetch ICON-D2 from the DWD (about 100 MB per run, every three hours) and
+    /// The wind map: fetch ICON-D2 from the DWD (about 150 MB per run, every three hours) and
     /// keep two runs as textures in `{data_dir}/map`; `false` turns the map off.
     #[arg(long, env = "WF_MAP", default_value_t = true, action = clap::ArgAction::Set)]
     map: bool,
