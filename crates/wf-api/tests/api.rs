@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use std::sync::atomic::Ordering;
 use tower::ServiceExt;
 
-use common::{app, get_json, get_json_from};
+use common::{app, app_with, get_json, get_json_from};
 
 #[tokio::test]
 async fn health_and_models() -> Result<()> {
@@ -162,6 +162,34 @@ async fn unknown_api_path_is_a_json_404() -> Result<()> {
     let (status, body) = get_json(&app, "/api/nope").await?;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body, json!({"code": "not_found"}));
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_cached_forecast_is_replaced_once_the_scheduler_has_fetched_a_new_run() -> Result<()> {
+    let mut parts = None;
+    let (_dir, app, calls) = app_with(|_, s| {
+        parts = Some((s.db.clone(), s.forecasts.clone()));
+        s
+    })
+    .await?;
+    let (db, forecasts) = parts.expect("set by app_with");
+    let ecmwf_run = |body: &Value| {
+        let series = body["forecast"]["series"].as_array().unwrap();
+        let ecmwf = series.iter().find(|s| s["model"] == "ecmwf_ifs025");
+        ecmwf.unwrap()["runAt"].as_i64().unwrap()
+    };
+    let uri = "/api/point?lat=48.5&lon=8.1";
+    let (_, before) = get_json(&app, uri).await?;
+    let now = wf_core::time::now();
+    let newer = ecmwf_run(&before) + 6 * 3_600;
+    wf_core::forecast::add_run(&db, "ecmwf_ifs025", newer, false).await?;
+    forecasts.refresh(now).await?;
+    let fetched = calls.forecast.load(Ordering::SeqCst);
+    let (_, after) = get_json(&app, uri).await?;
+    assert_eq!(ecmwf_run(&after), newer);
+    // Answered from what the refresh stored.
+    assert_eq!(calls.forecast.load(Ordering::SeqCst), fetched);
     Ok(())
 }
 

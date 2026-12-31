@@ -107,8 +107,6 @@ impl AppState {
         public_url: Option<String>,
         dev_ui: Option<String>,
     ) -> Self {
-        let cache = forecast::new_cache();
-        forecast::spawn_invalidation(&forecasts, cache.clone());
         Self {
             db,
             forecasts,
@@ -134,7 +132,7 @@ impl AppState {
                 .time_to_live(Duration::from_secs(300))
                 .build(),
             dev_ui,
-            cache,
+            cache: forecast::new_cache(),
             places: search::new_cache(),
             touched: moka::future::Cache::builder()
                 .max_capacity(50_000)

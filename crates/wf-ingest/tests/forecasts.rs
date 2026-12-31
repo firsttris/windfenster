@@ -107,16 +107,17 @@ async fn setup() -> anyhow::Result<(tempfile::TempDir, Fake, Forecasts, sqlx::Sq
 async fn fetches_once_per_run_and_serves_from_the_database() -> anyhow::Result<()> {
     let (_dir, fake, f, _db) = setup().await?;
     let edsb = GridPoint::new(48.7794, 8.0805).unwrap();
-    let mut updates = f.subscribe();
     // As the scheduler does at start: the runs from the metadata.
     assert_eq!(f.detect_runs(wf_core::time::now()).await?, 2);
 
+    assert_eq!(f.revision(edsb), 0);
     assert_eq!(f.ensure(edsb, true).await?, None);
-    assert_eq!(updates.try_recv()?, edsb);
+    assert_eq!(f.revision(edsb), 1);
     assert_eq!(fake.calls.load(Ordering::SeqCst), 1);
     // The same run is not fetched again.
     assert_eq!(f.ensure(edsb, true).await?, None);
     assert_eq!(fake.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(f.revision(edsb), 1);
 
     let fc = f.load(edsb, None).await?;
     assert_eq!(fc.timezone.as_deref(), Some("Europe/Berlin"));
