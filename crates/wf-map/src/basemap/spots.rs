@@ -1,6 +1,6 @@
 //! Detail where people look: each spot gets an archive of its own,
-//! `{root}/basemap-spots/{lat}_{lon}.pmtiles`, with 20 km around it from zoom 9 to 14 (about
-//! 10 MB), cut from the newest Protomaps build. Spots are snapped to a 0.2° grid, so places
+//! `{root}/basemap-spots/{lat}_{lon}.pmtiles`, with 20 km around it from zoom 9 to 14 (2 to
+//! 17 MB), cut from the newest Protomaps build. Spots are snapped to a 0.2° grid, so places
 //! close together share one. The file's modification time says when the spot was last wanted;
 //! beyond the most kept (`WF_BASEMAP_SPOTS`, 60 by default) the longest unwanted go.
 
