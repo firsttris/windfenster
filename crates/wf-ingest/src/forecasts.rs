@@ -2,10 +2,9 @@
 //! the places people looked at recently.
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use sqlx::SqlitePool;
-use tokio::sync::broadcast;
 use wf_core::admin::settings::SettingsStore;
 use wf_core::forecast::{self, Forecast, ModelSeries, Notice, Run, SeriesData};
 use wf_core::geo::GridPoint;
@@ -22,7 +21,8 @@ pub struct Forecasts {
     /// Every model the server knows; the settings pick those in use
     models: Vec<Model>,
     settings: Arc<SettingsStore>,
-    updates: broadcast::Sender<GridPoint>,
+    /// How often each place's series were stored since the start
+    revisions: Mutex<HashMap<GridPoint, u64>>,
 }
 
 impl Forecasts {
@@ -32,7 +32,7 @@ impl Forecasts {
             db,
             models,
             settings: SettingsStore::defaults(),
-            updates: broadcast::channel(256).0,
+            revisions: Mutex::default(),
         }
     }
 
@@ -78,9 +78,16 @@ impl Forecasts {
             .collect()
     }
 
-    /// Announces every place whose series changed.
-    pub fn subscribe(&self) -> broadcast::Receiver<GridPoint> {
-        self.updates.subscribe()
+    /// Changes whenever new series of a place are stored: what was loaded at another revision
+    /// is out of date.
+    pub fn revision(&self, p: GridPoint) -> u64 {
+        let revisions = self.revisions.lock().unwrap_or_else(|e| e.into_inner());
+        revisions.get(&p).copied().unwrap_or(0)
+    }
+
+    fn revise(&self, p: GridPoint) {
+        let mut revisions = self.revisions.lock().unwrap_or_else(|e| e.into_inner());
+        *revisions.entry(p).or_default() += 1;
     }
 
     /// Active models whose domain contains the point.
@@ -211,7 +218,7 @@ impl Forecasts {
             tracing::error!("storing forecast: {e}");
             return Err(openmeteo::Error::Format(format!("storing: {e}")));
         }
-        let _ = self.updates.send(p);
+        self.revise(p);
         Ok(())
     }
 

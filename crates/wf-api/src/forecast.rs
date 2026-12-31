@@ -11,7 +11,6 @@ use ts_rs::TS;
 use wf_core::forecast::Forecast;
 use wf_core::geo::GridPoint;
 use wf_core::station::{self, Station};
-use wf_ingest::forecasts::Forecasts;
 
 use crate::client::ClientIp;
 use crate::{ApiError, AppState};
@@ -21,30 +20,16 @@ use wf_core::ranking::{RANKING_MAX_KM, Ranking, with_mix};
 /// still named, up to this distance.
 const NEAREST_MAX_KM: f64 = 50.0;
 
-/// Forecasts per grid point. An entry is dropped when the scheduler stores new series for
-/// the place; the time limit only bounds memory for places nobody refreshes.
-pub type ForecastCache = Cache<GridPoint, Arc<Forecast>>;
+/// Forecasts per grid point, each with the place's revision it was loaded at
+/// ([`wf_ingest::forecasts::Forecasts::revision`]): once new series are stored, the entry is no
+/// longer served. The time limit only bounds memory for places nobody opens again.
+pub type ForecastCache = Cache<GridPoint, (u64, Arc<Forecast>)>;
 
 pub fn new_cache() -> ForecastCache {
     Cache::builder()
         .max_capacity(20_000)
         .time_to_live(Duration::from_secs(6 * 3_600))
         .build()
-}
-
-/// Drops cached forecasts whenever the scheduler updates a place.
-pub fn spawn_invalidation(forecasts: &Forecasts, cache: ForecastCache) {
-    let mut updates = forecasts.subscribe();
-    tokio::spawn(async move {
-        loop {
-            match updates.recv().await {
-                Ok(p) => cache.invalidate(&p).await,
-                // Missed updates: start over rather than serve something stale.
-                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => cache.invalidate_all(),
-                Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
-            }
-        }
-    });
 }
 
 /// Loads a place's forecast once for concurrent requests. A forecast with a notice (source
@@ -55,9 +40,12 @@ async fn forecast_for(
     pinned: bool,
     ip: ClientIp,
 ) -> Result<Arc<Forecast>, ApiError> {
-    if let Some(hit) = s.cache.get(&p).await {
-        s.touch(p, pinned).await;
-        return Ok(hit);
+    if let Some((revision, hit)) = s.cache.get(&p).await {
+        if revision == s.forecasts.revision(p) {
+            s.touch(p, pinned).await;
+            return Ok(hit);
+        }
+        s.cache.invalidate(&p).await;
     }
     // Not served since the last run: loading it may cost calls to Open-Meteo.
     if !s
@@ -73,15 +61,17 @@ async fn forecast_for(
         .try_get_with(p, async move {
             let failed = |e: anyhow::Error| Partial::Failed(format!("{e:#}"));
             let notice = forecasts.ensure(p, pinned).await.map_err(failed)?;
+            // Before loading: series stored from here on make the entry out of date.
+            let revision = forecasts.revision(p);
             let fc = forecasts.load(p, notice).await.map_err(failed)?;
             match notice {
-                None => Ok(Arc::new(fc)),
+                None => Ok((revision, Arc::new(fc))),
                 Some(_) => Err(Partial::Forecast(Box::new(fc))),
             }
         })
         .await;
     match loaded {
-        Ok(fc) => Ok(fc),
+        Ok((_, fc)) => Ok(fc),
         Err(e) => match e.as_ref() {
             Partial::Forecast(fc) => Ok(Arc::new((**fc).clone())),
             Partial::Failed(msg) => Err(ApiError::Internal(msg.clone())),
