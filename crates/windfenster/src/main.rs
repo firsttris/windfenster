@@ -204,8 +204,9 @@ struct ServeArgs {
     /// requested.
     #[arg(long, env = "WF_SCHEDULER", default_value_t = true, action = clap::ArgAction::Set)]
     scheduler: bool,
-    /// The wind map: fetch ICON-D2 from the DWD (about 150 MB per run, every three hours) and
-    /// keep two runs as textures in `{data_dir}/map`; `false` turns the map off.
+    /// The wind map (ICON-D2, ICON global, ECMWF IFS): checked every 10 minutes, two runs per
+    /// model kept as textures in `{data_dir}/map`; ICON-D2 is about 150 MB to fetch per run,
+    /// every three hours. `false` turns the map off.
     #[arg(long, env = "WF_MAP", default_value_t = true, action = clap::ArgAction::Set)]
     map: bool,
     /// ICON global on the map (13 km, hourly to +78 h): the DWD's 00 and 12 UTC runs, about 1.1
@@ -230,7 +231,7 @@ struct ServeArgs {
     /// four times more (12 about 7 GB); from 14 on no spots are needed there.
     #[arg(long, env = "WF_BASEMAP_ZOOM", default_value_t = 8, value_parser = clap::value_parser!(u8).range(6..=15))]
     basemap_zoom: u8,
-    /// Spots with detail to zoom 14 kept at most, about 10 MB each; 0 makes none.
+    /// Spots with detail to zoom 14 kept at most, 2 to 17 MB each; 0 makes none.
     #[arg(long, env = "WF_BASEMAP_SPOTS", default_value_t = 60)]
     basemap_spots: usize,
     /// How deep the relief goes, the whole world: 7 is 948 MB, every level about three to four
