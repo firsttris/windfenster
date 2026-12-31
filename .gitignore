@@ -8,5 +8,6 @@ node_modules/
 /web/src/paraglide
 /web/test-results
 /web/playwright-report
-site/
+website/dist/
+website/.astro/
 **/project.inlang/cache/

@@ -1,0 +1,67 @@
+/* What only Windfenster's pages need on top of @speicherstadt/docs */
+
+/* Six cards: three columns on the desktop instead of a half-empty second row */
+@media screen and (min-width: 60em) {
+  .sl-markdown-content .showcase-cards--sechs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The screenshots are whole pages, most of them taller than wide: the feature rows of the start page show their top
+   part at 16:10 */
+.sl-markdown-content .showcase-feature .showcase-shot img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top left;
+}
+
+/* A picture shown whole instead (a strip of the page, the phone) */
+.sl-markdown-content .showcase-feature .showcase-shot--ganz img {
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+
+/* The phone: upright, so not wider than a phone next to the text */
+.sl-markdown-content .showcase-feature .showcase-shot--telefon img {
+  width: auto;
+  max-height: 36rem;
+  margin-inline: auto;
+}
+
+/* The demo command of the closing hero: as wide as the text, left-aligned inside, wrapping on a phone */
+.sl-markdown-content .showcase-hero .expressive-code {
+  max-width: 40rem;
+  margin-inline: auto;
+  text-align: start;
+}
+
+@media screen and (max-width: 29.99em) {
+  .sl-markdown-content .showcase-hero .expressive-code .ec-line .code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Two phone screenshots side by side (user-guide.md) */
+.sl-markdown-content .grid:not(.cards) > p {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+/* The wind scale as a strip of swatches (user-guide.md) */
+.wind-scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  font-family: var(--sl-font-mono);
+  font-size: 0.7rem;
+}
+
+.sl-markdown-content .wind-scale span {
+  margin: 0;
+  padding: 0.15rem 0.35rem;
+  border-radius: 3px;
+}

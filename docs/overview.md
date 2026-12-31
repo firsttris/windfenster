@@ -1,13 +1,12 @@
 ---
-description: Windfenster is an open-source, self-hosted wind forecast and live wind map for kitesurfing, windsurfing and wing foiling, with measured wind, ten weather models and a model ranking per station.
+description: Find your way through the Windfenster docs, from the station pages and the wind map to running your own server and working on the code.
 ---
 
 # Overview
 
-**Windfenster shows, for every wind station, what it measures right now, what the weather models
-predict for the next ten days, and which model was closest to the measurements there.** It has
-an animated wind map with three models blended into one picture, alarms when your spot works, and
-it runs as one Docker container on your own server.
+**Windfenster shows for every wind station what it measures now, what the weather models predict for
+ten days and which model was closest there.** It runs as one Docker container on your own server.
+New here? Start with the [User guide](user-guide.md) or [install it](installation.md).
 
 ![Windfenster's wind map: a low west of Ireland drawn as a colour field with moving particles over Europe, the model chips ICON-D2, ICON global and ECMWF IFS, and a spot card for Karlsruhe Baden-Baden Airport with its coming hours](screenshot.png)
 
@@ -16,38 +15,52 @@ it runs as one Docker container on your own server.
 <div class="grid cards" markdown>
 
 - **[Forecast per station](user-guide.md#station-and-point-pages)**:
-  the ten days at a glance, then every day as a card: wind as a bar that grows, the gust right
-  under it, direction, weather; hourly for today and tomorrow.
+  ten days at a glance, then each day hour by hour.
 - **[Which model hits here?](forecasts.md#verification-and-ranking)**:
-  every model is checked against the station's measurements every hour; the page opens with the
-  one that was closest there in the last 30 days.
-- **[Wind map](wind-map.md)**: ICON-D2 (2.2 km), ICON global (13 km) and ECMWF
-  (25 km) as one seamless colour field with particles, worldwide, five days ahead.
-- **[Measured and TAF](measurements.md)**: every METAR airport in the world
-  and the DWD's 10-minute stations, with the airport forecast (TAF) in plain words.
-- **[Water levels](measurements.md#water-gauges-pegelonline)**: PEGELONLINE gauges
-  on German rivers, with the estimated current on the Rhine.
-- **[Spots and alarms](accounts.md)**: save a spot with the wind directions
-  that work there, enter your kites and wings, get a push or an e-mail when it works.
+  every model is checked against the station's measurements.
+- **[Wind map](wind-map.md)**:
+  ICON-D2, ICON global and ECMWF as one animated map, five days ahead.
+- **[Measured and TAF](measurements.md)**:
+  live wind and the airport forecast in plain words.
+- **[Water levels](measurements.md#water-gauges-pegelonline)**:
+  German river gauges, with the estimated current on the Rhine.
+- **[Spots and alarms](accounts.md)**:
+  your spot's wind directions and your gear; push or e-mail when it works.
 
 </div>
 
 ## Where to start
 
-| You want to | Read |
-|---|---|
-| use Windfenster | [User guide](user-guide.md) |
-| run your own instance | [Installation](installation.md), then [Configuration](configuration.md) |
-| understand how it works | [Architecture](architecture.md), then the pages under *How it works* |
-| build on it or change it | [API](api.md) and [Development](development.md) |
+<div class="grid cards" markdown>
+
+- **[User guide](user-guide.md)**: find your way around the app.
+- **[FAQ](faq.md)**: short answers to common questions.
+- **[Installation](installation.md)**: run your own instance.
+- **[Configuration](configuration.md)**: every setting.
+- **[The admin page](admin.md)**: tasks, limits, accounts and backup.
+- **[Data sources](data-sources.md)**: where the data comes from and its licences.
+
+</div>
+
+To understand how it works, or to change it:
+
+<div class="grid cards" markdown>
+
+- **[Architecture](architecture.md)**: how the pieces fit.
+- **[Forecasts and models](forecasts.md)**: models, mix and ranking.
+- **[Measurements, TAF and gauges](measurements.md)**: what is measured and how.
+- **[The wind map](wind-map.md)**: from GRIB2 to particles.
+- **[The basemap and relief](basemap.md)**: how the server cuts its own map.
+- **[Accounts, spots and alarms](accounts.md)**: sign-in and alarm rules.
+- **[API](api.md)**: the JSON API the app uses.
+- **[Development](development.md)**: build, test and release.
+
+</div>
 
 ## In one paragraph
 
 A Rust server ([axum](https://github.com/tokio-rs/axum), SQLite) fetches forecasts from
 [Open-Meteo](https://open-meteo.com/), measurements from aviationweather.gov and the
-[DWD](https://opendata.dwd.de/), water levels from PEGELONLINE, and the raw model fields (GRIB2)
-for the map straight from the DWD and ECMWF. It verifies every model against the measurements,
-turns the model fields into textures and cuts its own basemap from OpenStreetMap. A React app,
-built into the same binary, shows it all; the map draws the wind with WebGL2 on top of
-[MapLibre](https://maplibre.org/). Everything runs on your server: no map service, no API key, no
-tracking.
+[DWD](https://opendata.dwd.de/), water levels from PEGELONLINE and model fields from DWD and ECMWF.
+A React app in the same binary shows them, the map with WebGL2 on [MapLibre](https://maplibre.org/).
+No map service, no API key, no tracking.

@@ -2,6 +2,7 @@ target
 node_modules
 **/node_modules
 web/dist
+website
 .git
 .github
 *.db

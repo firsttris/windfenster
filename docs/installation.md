@@ -1,13 +1,12 @@
 ---
-description: Install Windfenster, the self-hosted wind forecast, with Docker Compose or a Podman Quadlet; reverse proxy, Cloudflare Tunnel, updates, backups and disk space.
+description: Install self-hosted Windfenster with Docker Compose or Podman, make it reachable, update and back it up.
 ---
 
 # Installation
 
-Windfenster is one container: the server, the web app and the database (SQLite) in one image,
-`tristanteu/windfenster` on Docker Hub (also `ghcr.io/firsttris/windfenster`), for **amd64 and
-arm64**: a Linux server, a NAS, a mini PC, a Raspberry Pi 4 or 5. All it keeps lives in one data
-folder.
+One container, one data folder: `tristanteu/windfenster` on Docker Hub (also
+`ghcr.io/firsttris/windfenster`), for **amd64 and arm64** (Linux server, NAS, mini PC, Raspberry
+Pi 4 or 5).
 
 ## Docker Compose
 
@@ -17,16 +16,17 @@ curl -O https://raw.githubusercontent.com/firsttris/windfenster/main/compose.yam
 docker compose up -d
 ```
 
-Open <http://localhost:8080>. The data lands in `./data`. The settings go into the
-`environment:` part of `compose.yaml`; see [Configuration](configuration.md). To build the image
-from source instead, run `docker compose up --build` in a checkout.
+Open <http://localhost:8080>.
+
+- The data is in `./data`.
+- Settings go into `environment:` in `compose.yaml`; see [Configuration](configuration.md).
+- To build from source instead: `docker compose up --build` in a checkout.
 
 ## Podman Quadlet (a server with systemd)
 
-As a normal user with [Podman](https://podman.io/) 4.4 or newer.
+As a normal user, [Podman](https://podman.io/) 4.4 or newer.
 
-**1. Folders and the unit.** The data folder must exist before the start; Podman refuses to mount
-a missing one.
+**1. Folders and the unit.** Podman does not start without the data folder.
 
 ```bash
 mkdir -p ~/.config/containers/systemd ~/windfenster/data
@@ -35,8 +35,10 @@ curl -o ~/.config/containers/systemd/windfenster.container \
 ```
 
 **2. The settings.** Edit the `[Container]` part of
-`~/.config/containers/systemd/windfenster.container`. An example for a server with room to spare
-(a large SSD; Windfenster needs no memory setting):
+`~/.config/containers/systemd/windfenster.container`; leave `[Service]` and `[Install]` as they are.
+
+<details>
+<summary>Example for a server with room to spare (large SSD; no memory setting needed)</summary>
 
 ```ini
 [Container]
@@ -64,7 +66,7 @@ Environment=WF_TRACKED_STATIONS=edsb,lgrp
 Environment=RUST_LOG=info
 ```
 
-Leave `[Service]` and `[Install]` as they are.
+</details>
 
 **3. Start it, and at boot.**
 
@@ -87,8 +89,9 @@ As root instead: put the unit into `/etc/containers/systemd/`, use a path like
 
 ## Reaching it from outside
 
-Set `WF_PUBLIC_URL` to the address people use **before the first sign-up**: passkeys belong to
-that domain, and changing it later makes them useless.
+> [!WARNING]
+> Set `WF_PUBLIC_URL` to the address people use **before the first sign-up**: passkeys belong to
+> that domain, and changing it later makes them useless.
 
 === "Reverse proxy (Caddy)"
 
@@ -104,8 +107,7 @@ that domain, and changing it later makes them useless.
 
 === "Cloudflare Tunnel"
 
-    No port forwarding: `cloudflared` on the server opens an outgoing connection to Cloudflare,
-    and Cloudflare serves the domain with HTTPS. The domain's DNS must be at Cloudflare.
+    No port forwarding, HTTPS included. The domain's DNS must be at Cloudflare.
 
     1. In the Cloudflare dashboard, *Zero Trust → Networks → Tunnels*: create a tunnel and copy
        its token.
@@ -123,8 +125,8 @@ that domain, and changing it later makes them useless.
               - TUNNEL_TOKEN=<the token>
         ```
 
-        or as a Quadlet, `~/.config/containers/systemd/cloudflared.container`; with the host's
-        network it reaches Windfenster at `localhost:8080`:
+        Or as a Quadlet, `~/.config/containers/systemd/cloudflared.container` (with the host's
+        network it reaches Windfenster at `localhost:8080`):
 
         ```ini
         [Unit]
@@ -145,35 +147,27 @@ that domain, and changing it later makes them useless.
         WantedBy=default.target
         ```
 
-    Push messages need HTTPS, which the tunnel brings; a `.app` domain works only over HTTPS
-    anyway.
-
-    With the tunnel only, nothing needs port 8080 on the network: leave `ports:` out (or publish
-    on `127.0.0.1` only), so the way in is the tunnel and Cloudflare's protection in front of it.
-    The per-client limits read the client's address from `CF-Connecting-IP`, which Cloudflare
-    sets ([`WF_CLIENT_IP_HEADER`](configuration.md)). In the Cloudflare dashboard, a rate limiting
-    rule on `/api/` stops floods before they reach the server.
+    - Push messages need HTTPS, which the tunnel brings (a `.app` domain works only over HTTPS).
+    - Leave `ports:` out (or publish on `127.0.0.1` only), so the only way in is the tunnel.
+    - The per-client limits use `CF-Connecting-IP`, which Cloudflare sets
+      ([`WF_CLIENT_IP_HEADER`](configuration.md)).
+    - Against floods, add a rate limiting rule on `/api/` in the Cloudflare dashboard.
 
 === "Both: Caddy at home, the tunnel from outside"
 
-    The same server can be reached at home through Caddy and from the internet through the
-    tunnel. Two things to know:
-
-    - **Passkeys belong to one domain**, the one in `WF_PUBLIC_URL`. Use that domain at home
-      too (a local DNS entry pointing it to Caddy, Caddy with a certificate for it), or sign in
-      at home with e-mail and password.
-    - **With an https `WF_PUBLIC_URL` the session cookie is Secure**: the browser keeps you
-      signed in only over https, so open it at home through Caddy, not at `http://…:8080`.
-
-    Requests through Caddy carry no `CF-Connecting-IP`; the limits then count Caddy's address,
-    so everyone at home shares one count (30 new places an hour), plenty for a household.
-    If Caddy itself is open to the internet, set `WF_CLIENT_IP_HEADER=X-Forwarded-For`.
+    - **Passkeys belong to one domain**, the one in `WF_PUBLIC_URL`. Use it at home too (a local
+      DNS entry pointing to Caddy, with a certificate), or sign in with e-mail and password.
+    - **With an https `WF_PUBLIC_URL` the session cookie is Secure**: you stay signed in only over
+      https, not at `http://…:8080`.
+    - Requests through Caddy carry no `CF-Connecting-IP`, so the limits count Caddy's address:
+      everyone at home shares one count (30 new places an hour), plenty for a household.
+    - If Caddy itself is open to the internet, set `WF_CLIENT_IP_HEADER=X-Forwarded-For`.
 
 ### Only for people you let in: Cloudflare Access
 
-For a private instance, [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/applications/configure-apps/self-hosted-public-app/)
-puts a sign-in in front of the tunnel (free for up to 50 users). Cloudflare answers everyone who
-is not signed in with its own login page; their requests never reach Windfenster.
+[Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/applications/configure-apps/self-hosted-public-app/)
+puts a sign-in in front of the tunnel (free for up to 50 users); whoever is not signed in never
+reaches Windfenster.
 
 1. *Zero Trust → Access → Applications → Add an application → Self-hosted*, with the tunnel's
    domain.
@@ -182,29 +176,30 @@ is not signed in with its own login page; their requests never reach Windfenster
    GitHub and others can be added.
 4. A *session duration* of a week or a month, so phones are not asked to sign in every day.
 
-Windfenster needs no setting for it; it keeps its own accounts behind Access. Only the tunnel
-must lead in: port 8080 published on `127.0.0.1` only, as above. The web app sends Cloudflare's
-cookie with every request, the manifest included (`crossorigin="use-credentials"`), so it can be
-installed on a phone behind Access too. Search engines no longer see the station pages.
+- Windfenster needs no setting for it; accounts and installing on a phone still work.
+- Only the tunnel must lead in: publish port 8080 on `127.0.0.1` only.
+- Search engines no longer see the station pages.
 
 ## Without root
 
-The server in the container does not run as root. Under Docker the container starts as root
-only to hand the data folder to its user (uid 10001, or `WF_UID`/`WF_GID`) and then drops to it,
-with no way back (`no-new-privileges`). A data folder from an older version is handed over once
-on the first start. On the host the files then belong to uid 10001: set `WF_UID` to your own
-(`id -u`) to keep them yours, or use `sudo` for backups. Under rootless Podman root in the
-container is your user on the host already; nothing changes there unless `WF_UID` is set.
+The server does not run as root.
+
+| Runtime | Data folder |
+|---|---|
+| Docker | The container starts as root only to hand the folder to its user (uid 10001, or `WF_UID`/`WF_GID`), then drops to it for good (`no-new-privileges`). A folder from an older version is handed over on the first start. |
+| Rootless Podman | Root in the container is already your user; nothing changes unless `WF_UID` is set. |
+
+On a Docker host the files belong to uid 10001: set `WF_UID` to your own (`id -u`) to keep them
+yours, or use `sudo` for backups.
 
 ## What happens on the first start
 
-- The server creates the database and fetches the station lists, the measurements and the newest
-  model runs right away.
-- The map's first hours are there once ICON-D2 and ECMWF are downloaded (about 150 and 115 MB per
+- Station lists, measurements and the newest model runs are fetched.
+- The map's first hours appear once ICON-D2 and ECMWF are downloaded (about 150 and 115 MB per
   run); ICON global follows (about 1.1 GB per run).
-- A minute after the start it cuts the [basemap and the relief](basemap.md) (with
-  `WF_BASEMAP=ask` only once an admin says so). Until they are ready, the map shows Natural Earth
-  and coarser tiles. Detail around a place comes a minute or two after it is opened.
+- After a minute the [basemap and relief](basemap.md) are cut (with `WF_BASEMAP=ask` only once an
+  admin agrees). Until then the map shows Natural Earth and coarser tiles.
+- Detail around a place comes a minute or two after it is opened.
 
 ## The first admin
 
@@ -215,9 +210,8 @@ docker compose exec windfenster windfenster admin you@example.org
 # Podman: podman exec windfenster windfenster admin you@example.org
 ```
 
-The gear in the header (on a phone: the link on the account page) opens the
-[admin page](admin.md): what the server is doing, the map's downloads, the forecast settings,
-accounts and sign-up, backups.
+Then open the [admin page](admin.md) with the gear in the header (on a phone: the link on the
+account page).
 
 ## Disk and downloads
 
@@ -230,29 +224,32 @@ accounts and sign-up, backups.
 | Database after a year | up to about 1 GB | up to about 1 GB |
 | **Total** | **about 6 GB** | **about 18 GB** |
 
-The big download is ICON global: about 1.1 GB per run at 00 and 12 UTC, 2.2 GB a day;
-`WF_ICON_GLOBAL=false` leaves the world to ECMWF. While the basemap or relief is rebuilt, the old
-file stays until the new one is complete, so plan room for both.
+- The big download is ICON global: about 1.1 GB per run at 00 and 12 UTC, 2.2 GB a day.
+  `WF_ICON_GLOBAL=false` leaves the world to ECMWF.
+- While the basemap or relief is rebuilt, the old file stays until the new one is complete: plan
+  room for both.
 
 ## Updating
 
 - **Podman**: the auto-update timer pulls a new `:latest` once a day and restarts the container.
 - **Compose**: `docker compose pull && docker compose up -d`.
 
-The database migrates itself on start. Releases are listed on
-[GitHub](https://github.com/firsttris/windfenster/releases). The admin page shows under *System*
-when a newer one is out: the server asks GitHub's API for the newest release once a day, its only
-request that is not about weather or map data.
+The database migrates itself on start. The admin page shows under *System* when a newer
+[release](https://github.com/firsttris/windfenster/releases) is out (the server asks GitHub once a
+day).
 
 ## Backup
 
 Only `windfenster.db` and `vapid.pem` (the push key) matter; the map data comes back by itself.
-The admin page downloads both under *Storage and database*. On the server, while it runs:
+Download both on the admin page under *Storage and database*, or on the server while it runs
+(Compose: the folder is `./data`):
 
 ```bash
 sqlite3 ~/windfenster/data/windfenster.db "VACUUM INTO 'windfenster-backup.db'"
 cp ~/windfenster/data/vapid.pem vapid-backup.pem
 ```
 
-Or stop the container and copy `windfenster.db*` and `vapid.pem`. A new push key makes every
-browser subscribe to alarms again.
+Or stop the container and copy `windfenster.db*` and `vapid.pem`.
+
+> [!WARNING]
+> Without the old `vapid.pem`, every browser has to subscribe to alarms again.
