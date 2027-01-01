@@ -1658,9 +1658,9 @@ dependencies = [
 
 [[package]]
 name = "grib"
-version = "0.21.1"
+version = "0.21.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c2b0486840c610393083c1216b194ac33a38f33c59ede8869c43b2fb645a2808"
+checksum = "561699d0db70fda0eccc210dfeb60771bccb5433a7fe8fd45b14cae3f20c3cc7"
 dependencies = [
  "grib-build",
  "grib-template-derive",
